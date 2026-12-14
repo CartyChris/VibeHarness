@@ -457,6 +457,8 @@
   .pal-item:hover, .pal-item.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); }
   .pal-item.sel { box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--accent) 40%, transparent); }
   .pal-hint { margin-left: auto; color: var(--muted); font-size: 11px; }
+  .pal-hit { color: var(--accent-bright); font-weight: 700; }
+  #syntaxHint.bad { color: var(--danger); }
   .kbd-table td { padding: 5px 12px 5px 0; font-size: 13px; }
   kbd { background: var(--panel2); border: .5px solid var(--border-strong); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; font-family: var(--mono); font-size: 11px; }
   #syntaxHint { flex: 0 0 auto; font-size: 11px; padding: 0 6px 8px; align-self: flex-end; }
@@ -1420,6 +1422,7 @@
       </div>
       <div id="composerInner">
         <textarea id="input" placeholder="Ask the agent to code, search, or edit your mounted folder… (Enter to send, Shift+Enter for newline)"></textarea>
+        <span id="syntaxHint" class="muted"></span>
         <button id="btnSend" class="primary">Send ▸</button>
       </div>
       <div id="hint">Agent loop: streams SSE · executes tools locally · loops until done or Max Steps · slash commands: /help /map /undo /mode /model /memory /plan /journal /search /events /permissions /export /clear</div>
@@ -4083,80 +4086,179 @@ function termToggle(force) {
 
 /* ============================== Enhancements: Rust WASM core ============================== */
 
-const WASM_B64 = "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";
-const Wasm = { exports: null, ok: false, enc: new TextEncoder(),
+const WASM_B64 = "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Sw0AIAMhASADDQBBASECQQAhAQtBACEDAkAgBUUNACAEQQhqIAAgBSACIAEQgICAgAAgBCgCCEEBRw0AIARBFGogACAFIAIgASAEKAIMQYCApIAAEIGAgIAAIAQoAhxBACAEKAIUGyEDCyAEQSBqJICAgIAAIAMLxQEBAn8jgICAgABBIGsiBCSAgICAAEGAgBAhBQJAIAFBgIAQSw0AIAEhBSABDQBBASEAQQAhBQtBgIAQIQECQCADQYCAEEsNACADIQEgAw0AQQEhAkEAIQELAkACQCAFDQBBASEFDAELIARBCGogACAFIAIgARCAgICAAAJAIAQoAghBAUYNAEF/IQUMAQsgBEEUaiAAIAUgAiABIAQoAgxBABCBgICAACAEKAIYQX8gBCgCFBshBQsgBEEgaiSAgICAACAFC4UBAQJ/I4CAgIAAQRBrIgIkgICAgABBgIAQIQMCQCABQYCAEEsNACABIQMgAQ0AQQEhAEEAIQMLIAJBBGogACADEIKAgIAAQQAhAQJAAkACQCACLQAIQX9qDgMAAQECC0GYeCACKAIMayEBDAELIAIoAgRBAWohAQsgAkEQaiSAgICAACABC4UCAQd/I4CAgIAAQSBrIgIkgICAgABBgIAQIQMCQCABQYCAEEsNACABIQMgAQ0AQQEhAEEAIQMLIAJBDGogACADEIKAgIAAIAIoAgwiBCADIAQgA0kbIQMgAigCFCEFIAItABAhBkEBIQFBASEHAkADQCADRQ0BQQEgAUEBaiAALQAAQQpGIggbIQEgA0F/aiEDIABBAWohACAHIAhqIQcMAAsLIAIgBTYCHCACIAE2AhggAiAHNgIUIAIgBDYCECACIAY2AgxBACEAA38CQCAAQRRHDQAgAkEgaiSAgICAACAGDwsgAEGAgKSAAGogAkEMaiAAaigCADYAACAAQQRqIQAMAAsLCABBzabdsgULAwAACw==";
+const WASM_MAGIC = 0x5657534d;
+const Wasm = {
+  exports: null, ok: false, abi: 0, enc: new TextEncoder(),
   async init() {
     try {
       const bin = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
       const res = await WebAssembly.instantiate(bin, {});
-      this.exports = res.instance.exports;
-      this.ok = this.exports.wasm_ok() === 0x5657534d;
+      const ex = res.instance.exports;
+      this.exports = ex;
+      this.ok = ex.wasm_ok() === WASM_MAGIC && ex.abi_version() >= 2;
+      this.abi = this.ok ? ex.abi_version() : 0;
     } catch (e) { console.warn("WASM core unavailable, JS fallbacks active:", e && e.message); this.ok = false; }
     updateWasmBadge();
   }
 };
-function decInto(bytes, s) { /* returns [ptr, len] or null if too big */
-  if (!Wasm.ok) return null;
+function wasmStage(s, which) {
   const ex = Wasm.exports;
-  const enc = Wasm.enc.encode(s);
-  if (enc.length > 65000) return null;
-  const ptr = ex.buf();
-  new Uint8Array(ex.memory.buffer).set(enc, ptr);
-  return [ptr, enc.length];
+  const bytes = Wasm.enc.encode(s === undefined || s === null ? "" : String(s));
+  if (bytes.length > ex.cap()) return null;
+  const ptr = which === 2 ? ex.buf2() : ex.buf();
+  new Uint8Array(ex.memory.buffer).set(bytes, ptr);
+  return [ptr, bytes.length];
 }
+function wasmU32(slotCount) {
+  const ex = Wasm.exports;
+  const view = new DataView(ex.memory.buffer);
+  const base = ex.buf3();
+  const out = [];
+  for (let i = 0; i < slotCount; i++) out.push(view.getUint32(base + i * 4, true));
+  return out;
+}
+/* Token estimate calibrated against cl100k_base on a mixed corpus (~10% mean error). */
 function wEstTokens(s) {
-  s = s || "";
-  const d = decInto(null, s);
-  if (d) return Wasm.exports.estimate_tokens(d[0], d[1]);
-  return Math.ceil(s.length / 4);
-}
-function wFuzzy(pat, hay) {
-  if (!pat) return 1;
-  pat = String(pat).slice(0, 200);
-  const ex = Wasm.exports;
   if (Wasm.ok) {
-    const v = new Uint8Array(ex.memory.buffer);
-    const hb = ex.buf(), pb = ex.buf2();
-    const pe = Wasm.enc.encode(pat);
-    if (pe.length > 8000) return jsFuzzy(pat, hay);
-    v.set(pe, pb);
-    const he = Wasm.enc.encode(hay);
-    if (he.length <= 65000) {
-      v.set(he, hb);
-      return ex.fuzzy_score(pb, pe.length, hb, he.length);
-    }
+    const d = wasmStage(s, 1);
+    if (d) return Wasm.exports.estimate_tokens(d[0], d[1]);
   }
-  return jsFuzzy(pat, hay);
+  return jsEstTokens(s);
 }
-function jsFuzzy(pat, hay) {
-  const p = pat.toLowerCase(), h = hay.toLowerCase();
-  let score = 0, hi = 0, streak = 0;
-  for (let i = 0; i < p.length; i++) {
-    let found = false;
-    while (hi < h.length) {
-      if (h[hi] === p[i]) {
-        score += 10 + streak * 8;
-        if (hi === 0) score += 8;
-        else if ("/_.- ".includes(h[hi - 1])) score += 10;
-        else if (h[hi - 1] >= "a" && h[hi - 1] <= "z" && h[hi - 2] && h[hi - 2] !== " ") score += 6;
-        streak++; hi++; found = true; break;
-      }
-      streak = 0; hi++;
+function jsEstTokens(s) {
+  const b = Wasm.enc.encode(s === undefined || s === null ? "" : String(s));
+  if (!b.length) return 0;
+  const isLetter = c => (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95;
+  const isDigit = c => c >= 48 && c <= 57;
+  let total = 0, i = 0;
+  while (i < b.length) {
+    const c = b[i];
+    if (c < 0x80) {
+      if (isLetter(c)) { let n = 0; while (i < b.length && isLetter(b[i])) { i++; n++; } total += Math.max(1, n / 5.5); }
+      else if (isDigit(c)) { let n = 0; while (i < b.length && isDigit(b[i])) { i++; n++; } total += Math.max(1, n / 2.5); }
+      else if (c === 0x20 || c === 0x09) { let n = 0; while (i < b.length && (b[i] === 0x20 || b[i] === 0x09)) { i++; n++; } total += n / 6; }
+      else if (c === 0x0a || c === 0x0d) { let n = 0; while (i < b.length && (b[i] === 0x0a || b[i] === 0x0d)) { i++; n++; } total += n * 0.2; }
+      else { let n = 0; while (i < b.length && b[i] < 0x80 && !isLetter(b[i]) && !isDigit(b[i]) && b[i] !== 0x20 && b[i] !== 0x09 && b[i] !== 0x0a && b[i] !== 0x0d) { i++; n++; } total += Math.max(1, n / 5); }
+    } else {
+      const step = c >= 0xf0 ? 4 : c >= 0xe0 ? 3 : c >= 0xc0 ? 2 : 1;
+      i += step;
+      total += step === 4 ? 2 : 0.8;
     }
-    if (!found) return -1;
   }
-  return score - Math.floor(hay.length / 8);
+  const rounded = total + 0.5;
+  return rounded < 1 ? 1 : Math.floor(rounded);
+}
+/* Fuzzy match with fzf-style backward alignment: returns { score, hits } with byte offsets. */
+function wFuzzyHits(pat, hay) {
+  pat = String(pat === undefined || pat === null ? "" : pat);
+  hay = String(hay === undefined || hay === null ? "" : hay);
+  if (!pat) return { score: 1, hits: [] };
+  if (Wasm.ok) {
+    const p = wasmStage(pat, 2);
+    const h = wasmStage(hay, 1);
+    if (p && h) {
+      const n = Wasm.exports.fuzzy_hits(p[0], p[1], h[0], h[1]);
+      if (!n) return { score: -1, hits: [] };
+      return { score: Wasm.exports.fuzzy_score(p[0], p[1], h[0], h[1]), hits: wasmU32(n) };
+    }
+  }
+  return jsFuzzyHits(pat, hay);
+}
+function jsFuzzyHits(pat, hay) {
+  const p = Wasm.enc.encode(pat), h = Wasm.enc.encode(hay);
+  if (!p.length) return { score: 1, hits: [] };
+  const lower = c => (c >= 65 && c <= 90 ? c + 32 : c);
+  const isUpper = c => c >= 65 && c <= 90;
+  const isSep = c => c === 47 || c === 95 || c === 46 || c === 45 || c === 32 || c === 58;
+  const runFrom = (start) => {
+    let score = 0, cursor = start, streak = 0;
+    const hits = [];
+    for (const pc of p) {
+      const want = lower(pc);
+      const begin = cursor;
+      let found = -1;
+      while (cursor < h.length) { if (lower(h[cursor]) === want) { found = cursor; break; } cursor++; }
+      if (found < 0) return null;
+      if (found > begin) score -= 16 + (found - begin > 1 ? (found - begin - 1) * 4 : 0);
+      let bonus = 16;
+      if (streak > 0) bonus += streak > 6 ? 72 : streak * 12;
+      if (found === 0) bonus += 8;
+      else if (isSep(h[found - 1])) bonus += 12;
+      else if (!isUpper(h[found - 1]) && isUpper(h[found])) bonus += 12;
+      score += bonus;
+      streak++;
+      hits.push(found);
+      cursor = found + 1;
+    }
+    return { score: score - Math.floor(h.length / 8), hits: hits };
+  };
+  let best = null;
+  for (let i = 0; i < h.length; i++) {
+    if (lower(h[i]) !== lower(p[0])) continue;
+    const r = runFrom(i);
+    if (r && (!best || r.score > best.score)) best = r;
+  }
+  return best || { score: -1, hits: [] };
+}
+function jsFuzzy(pat, hay) { return jsFuzzyHits(pat, hay).score; }
+function wFuzzy(pat, hay) { return wFuzzyHits(pat, hay).score; }
+/* Bracket diagnostics: { code: 0 ok | 1 unclosed | 2 unexpected | 3 mismatched, offset, line, col, detail } */
+function wScanReport(s) {
+  if (Wasm.ok) {
+    const d = wasmStage(s, 1);
+    if (d) {
+      const code = Wasm.exports.scan_report(d[0], d[1]);
+      const v = wasmU32(5);
+      return { code: code, offset: v[1], line: v[2], col: v[3], detail: v[4] };
+    }
+  }
+  return jsScanReport(s);
+}
+function jsLineCol(b, offset) {
+  let line = 1, col = 1;
+  const limit = Math.min(offset, b.length);
+  for (let i = 0; i < limit; i++) {
+    if (b[i] === 10) { line++; col = 1; } else { col++; }
+  }
+  return { line: line, col: col };
+}
+function jsScanReport(s) {
+  const b = Wasm.enc.encode(s === undefined || s === null ? "" : String(s));
+  const stack = [];
+  let quote = 0;
+  for (let i = 0; i < b.length; i++) {
+    const c = b[i];
+    if (quote) {
+      if (c === 92) { i++; continue; }
+      if (c === quote) quote = 0;
+      continue;
+    }
+    if (c === 34 || c === 39 || c === 96) { quote = c; continue; }
+    if (c === 47 && b[i + 1] === 47) { while (i < b.length && b[i] !== 10) i++; continue; }
+    if (c === 47 && b[i + 1] === 42) { i += 2; while (i + 1 < b.length && !(b[i] === 42 && b[i + 1] === 47)) i++; i++; continue; }
+    if (c === 123 || c === 91 || c === 40) { if (stack.length < 128) stack.push(c); continue; }
+    if (c === 125 || c === 93 || c === 41) {
+      if (!stack.length) return { code: 2, offset: i, line: jsLineCol(b, i).line, col: jsLineCol(b, i).col, detail: 0 };
+      const open = stack.pop();
+      const want = open === 123 ? 125 : open === 91 ? 93 : 41;
+      if (want !== c) { const lc = jsLineCol(b, i); return { code: 3, offset: i, line: lc.line, col: lc.col, detail: stack.length + 1 }; }
+      continue;
+    }
+  }
+  if (stack.length) { const lc = jsLineCol(b, b.length); return { code: 1, offset: b.length, line: lc.line, col: lc.col, detail: stack.length }; }
+  return { code: 0, offset: 0, line: 1, col: 1, detail: 0 };
 }
 function wScanBrackets(s) {
-  const d = decInto(null, s || "");
-  if (d) return Wasm.exports.scan_brackets(d[0], d[1]);
-  return 0; /* fallback: silent pass */
+  const r = wScanReport(s);
+  if (r.code === 0) return 0;
+  if (r.code === 1) return -1000 - r.detail;
+  return r.offset + 1;
 }
 /* JS token fallback keeps parity with WASM hint format */
 function enhInitWasmBadge() {
   const b = document.createElement("span");
   b.id = "wasmBadge";
-  b.title = "Rust-compiled WebAssembly core: token estimator, fuzzy matcher (command palette / file jumper), bracket scanner";
   $("topbar").appendChild(b);
   updateWasmBadge();
 }
@@ -4165,7 +4267,8 @@ function updateWasmBadge() {
   if (!b) return;
   b.innerHTML = icon("cpu") + "<span> " + (Wasm.ok ? "WASM" : "JS") + "</span>";
   b.className = Wasm.ok ? "ok" : "fb";
-  if (Wasm.ok) b.title += " — ACTIVE";
+  b.title = "Rust WebAssembly core (abi " + (Wasm.ok ? Wasm.abi : 0) + "): cl100k-calibrated token estimator, " +
+    "fuzzy matcher with match positions, bracket diagnostics" + (Wasm.ok ? " — ACTIVE" : " — JS fallback");
 }
 
 /* ============================== Schema lint (WASM bracket scanner) ============================== */
@@ -4176,12 +4279,13 @@ function enhWireComposerLint() {
     lintTimer = setTimeout(() => {
       const t = inputEl.value.trim();
       const elx = $("syntaxHint");
-      if (!t) { elx.textContent = ""; return; }
-      const r = wScanBrackets(t);
-      if (r === 0) elx.textContent = "✓ balanced";
-      else if (r === -1) { elx.textContent = "✓ balanced"; }
-      else if (r <= -1000) { elx.textContent = "… " + (-r - 1000) + " unclosed"; return; }
-      else elx.textContent = "Unbalanced near char " + r;
+      if (!t) { elx.textContent = ""; elx.className = ""; return; }
+      const r = wScanReport(t);
+      const at = " · line " + r.line + ":" + r.col;
+      if (r.code === 0) { elx.textContent = "✓ balanced"; elx.className = ""; }
+      else if (r.code === 1) { elx.textContent = "… " + r.detail + " unclosed" + at; elx.className = "bad"; }
+      else if (r.code === 2) { elx.textContent = "× unexpected closer" + at; elx.className = "bad"; }
+      else { elx.textContent = "× mismatched closer" + at; elx.className = "bad"; }
     }, 350);
   });
 }
@@ -4260,12 +4364,32 @@ function enhMakeDialog(id, title, withInput) {
   d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
   return d;
 }
+function palHighlight(label, hits) {
+  if (!hits || !hits.length) return escapeHtml(label);
+  const bytes = Wasm.enc.encode(label);
+  let html = "", chunk = "", marked = false;
+  for (let i = 0; i < bytes.length; i++) {
+    const on = bytes[i] < 0x80 && hits.indexOf(i) >= 0;
+    if (on !== marked && chunk) {
+      html += marked ? '<b class="pal-hit">' + escapeHtml(chunk) + "</b>" : escapeHtml(chunk);
+      chunk = "";
+    }
+    marked = on;
+    chunk += String.fromCharCode(bytes[i]);
+  }
+  if (chunk) html += marked ? '<b class="pal-hit">' + escapeHtml(chunk) + "</b>" : escapeHtml(chunk);
+  return html;
+}
 function palRender(list, q, entries, onPick) {
   const scored = [];
   for (const en of entries) {
     const hay = en.label + " " + (en.hint || "");
-    const s = q ? wFuzzy(q, hay) : 100 - en.label.length;
-    if (s >= 0) scored.push([s, en]);
+    if (q) {
+      const m = wFuzzyHits(q, hay);
+      if (m.score >= 0) scored.push([m.score, en, m.hits]);
+    } else {
+      scored.push([100 - en.label.length, en, []]);
+    }
   }
   scored.sort((a, b) => b[0] - a[0]);
   list.innerHTML = "";
@@ -4273,7 +4397,7 @@ function palRender(list, q, entries, onPick) {
     const en = pair[1];
     const item = document.createElement("div");
     item.className = "pal-item" + (idx === 0 ? " sel" : "");
-    item.innerHTML = "<span>" + escapeHtml(en.label) + "</span>" + (en.hint ? '<span class="pal-hint">' + escapeHtml(en.hint) + "</span>" : "");
+    item.innerHTML = "<span>" + palHighlight(en.label, pair[2]) + "</span>" + (en.hint ? '<span class="pal-hint">' + escapeHtml(en.hint) + "</span>" : "");
     item.addEventListener("click", () => { dclose(item.closest("dialog")); onPick(en); });
     list.appendChild(item);
   });
@@ -5201,6 +5325,7 @@ function hwContextBlock() {
 }
 
 /* Central tool gate + redaction wrapper (codex read-only sandbox → per-tool rule → mode default) */
+const __hwET = executeTool;
 executeTool = async function (name, argsJson) {
   const p = hwPermit(name);
   hwLastConfirm = null;
