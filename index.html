@@ -3103,7 +3103,7 @@ const JS_SPEC = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{0,2}\/[^"'\n]
 function joinPath(base, rel) { const dir = base.split("/").slice(0, -1).join("/"); return normPath((rel[0] === "/" ? "" : dir + "/") + rel.split(/[?#]/)[0]); }
 /* Scripts go in as data: addresses. Safari hides what went wrong in an inline script of a sandboxed page ("Script error."),
    and defer and async only mean something on a script with an address. */
-function scriptTag(attrs, code, file) { return "<script" + attrs + ' data-vh="' + escapeHtml(file) + '" src="data:text/javascript;charset=utf-8,' + encodeURIComponent(code) + '"></scr' + "ipt>"; }
+function scriptTag(attrs, code, file) { return "<script" + attrs.replace(/\bcrossorigin\b(=("[^"]*"|'[^']*'|[^\s>]+))?/i, "") + ' crossorigin data-vh="' + escapeHtml(file) + '" src="data:text/javascript;charset=utf-8,' + encodeURIComponent(code) + '"></scr' + "ipt>"; }
 async function bundlePage(html, path, notes) {
   path = path || "index.html";
   const have = new Set(await listFsFiles());
