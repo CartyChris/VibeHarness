@@ -13,7 +13,7 @@ const round = (n) => Math.round(n * 10) / 10;
 
 /* A long answer of the usual kind: prose, lists, a table and code. */
 const part = (i) => `## Part ${i}\n\nThis is a **paragraph** with \`code\` and some more words to read, number ${i}.\n\n- first point\n- second point with *stress*\n\n\`\`\`js\nfunction f${i}(a, b) {\n  return a + b * ${i}; // sum\n}\n\`\`\`\n\n`;
-const ANSWER = Array.from({ length: 80 }, (_, i) => part(i)).join("");
+const ANSWER = Array.from({ length: 200 }, (_, i) => part(i)).join("");
 const PIECES = ANSWER.match(/[\s\S]{1,12}/g);
 const CHAT = Array.from({ length: 500 }, (_, i) => (i % 2 ? { role: "assistant", content: part(i) } : { role: "user", content: "Question " + i }));
 const SESSION = { list: [{ id: "s1", name: "Long chat", ts: 1 }], active: "s1" };
@@ -27,12 +27,12 @@ async function open(file, storage) {
   await page.goto(pathToFileURL(resolve(file)).href, { waitUntil: "load" });
   return { ctx, page };
 }
-const cpu = async (page) => { const c = await page.context().newCDPSession(page); await c.send("Performance.enable"); return async () => { const m = (await c.send("Performance.getMetrics")).metrics; return m.find((x) => x.name === "TaskDuration").value * 1000; }; };
+const cpu = async (page) => { const c = await page.context().newCDPSession(page); await c.send("Performance.enable"); return async () => { const m = (await c.send("Performance.getMetrics")).metrics, v = (n) => m.find((x) => x.name === n).value * 1000; return { all: v("TaskDuration"), script: v("ScriptDuration"), layout: v("LayoutDuration") + v("RecalcStyleDuration") }; }; };
 
 const rows = [];
 for (const file of files) {
   const raw = readFileSync(file);
-  const start = [], long = [], stream = [], worst = [], type = [];
+  const start = [], long = [], stream = [], script = [], layout = [], worst = [], type = [];
   for (let r = 0; r < RUNS; r++) {
     { const { ctx, page } = await open(file, {}); start.push(await page.evaluate(() => performance.timing.domContentLoadedEventEnd - performance.timing.navigationStart)); await ctx.close(); }
     { const { ctx, page } = await open(file, { "glmagent.sessions.v1": SESSION, "glmagent.history.v1": CHAT, "glmagent.session.s1": CHAT, "glmagent.session.s1.v1": CHAT });
@@ -47,10 +47,10 @@ for (const file of files) {
       }, PIECES);
       const before = await read();
       await page.fill("#input", "go"); await page.click("#btnSend");
-      await page.waitForFunction((end) => !running && document.getElementById("chat").textContent.includes(end), "function f79", { timeout: 180000 });
-      stream.push((await read()) - before); worst.push(await page.evaluate(() => window.__gap)); await ctx.close(); }
+      await page.waitForFunction((end) => !running && document.getElementById("chat").textContent.includes(end), "function f199", { timeout: 180000 });
+      const after = await read(); stream.push(after.all - before.all); script.push(after.script - before.script); layout.push(after.layout - before.layout); worst.push(await page.evaluate(() => window.__gap)); await ctx.close(); }
   }
-  rows.push({ file: basename(file), "size KB": round(raw.length / 1024), "gzip KB": round(gzipSync(raw, { level: 9 }).length / 1024), "start ms": round(median(start)), "open 500 messages ms": round(median(long)), "long answer CPU ms": round(median(stream)), "longest freeze ms": round(median(worst)), "ms per key typed": round(median(type)) });
+  rows.push({ file: basename(file), "size KB": round(raw.length / 1024), "gzip KB": round(gzipSync(raw, { level: 9 }).length / 1024), "start ms": round(median(start)), "open 500 messages ms": round(median(long)), "long answer CPU ms": round(median(stream)), "of it script": round(median(script)), "of it layout": round(median(layout)), "longest freeze ms": round(median(worst)), "ms per key typed": round(median(type)) });
 }
 await browser.close();
 console.table(rows);

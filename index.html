@@ -1338,7 +1338,8 @@
   .session-row.active { background: color-mix(in srgb, var(--accent) 15%, transparent); }
   .session-name { flex: 1; min-width: 0; justify-content: flex-start; background: transparent !important; padding: 8px 9px; text-align: left; }
   .session-name .n { flex: 1; overflow: hidden; text-overflow: ellipsis; }
-  .session-name .when { color: var(--label2); font-size: 11px; font-weight: 400; }
+  .code-head .lang { color: color-mix(in srgb, var(--text) 76%, transparent); }
+  .session-name .when { color: color-mix(in srgb, var(--text) 76%, transparent); font-size: 11px; font-weight: 400; }
   .session-row .quiet { opacity: 0; }
   .session-row:hover .quiet, .session-row:focus-within .quiet { opacity: .8; }
   .session-row .quiet:hover, .session-row .quiet:focus-visible { opacity: 1; }
@@ -1446,7 +1447,7 @@
   code i, pre i { font-style: normal; } .s-key { color: var(--syn-key); } .s-str { color: var(--syn-str); } .s-num { color: var(--syn-num); } .s-fn { color: var(--syn-fn); } .s-com { color: var(--syn-com); font-style: italic !important; } .s-pun { color: var(--label2); } .s-del { color: var(--red); }
 
   .diff { background: var(--code-bg); max-height: 50vh; overflow: auto; line-height: 1.5; } .diff .dl { padding-left: 0; overflow-wrap: anywhere; } .diff .add, .diff .del { color: var(--text); } .diff .add { background: color-mix(in srgb, var(--green) 17%, transparent); } .diff .del { background: color-mix(in srgb, var(--red) 15%, transparent); }
-  .diff .ctx { color: var(--label2); } .diff .ln { display: inline-block; width: 42px; padding-right: 10px; margin-right: 6px; text-align: right; color: var(--label2); user-select: none; border-right: .5px solid var(--border); } .diff .fold { color: var(--muted); padding: 3px 12px 3px 58px; background: var(--hov1); font-family: var(--sans); }
+  .diff .ctx { color: var(--label2); } .diff .ln { display: inline-block; width: 42px; padding-right: 10px; margin-right: 6px; text-align: right; color: color-mix(in srgb, var(--text) 74%, transparent); user-select: none; border-right: .5px solid var(--border); } .diff .fold { color: var(--muted); padding: 3px 12px 3px 58px; background: var(--hov1); font-family: var(--sans); }
   .diff-path { font: 600 13px var(--mono); margin: 16px 0 6px; } .diff-path:first-child { margin-top: 0; } .tag { font: 600 11px var(--sans); }
   .tool-body .diff { max-height: none; }
 
@@ -1528,7 +1529,7 @@
 
   @media (max-width: 768px) {
     #sidebar { width: min(88vw, 360px); background: var(--dialog-bg); }
-    #sidebar button { min-height: 40px; } #sidebar .quiet { min-width: 36px; } .with-eye .eye { min-height: 34px !important; top: 5px; }
+    #sidebar button { min-height: 40px; } #sidebar .quiet { min-width: 36px; } .with-eye .eye { min-height: 34px !important; min-width: 38px; top: 5px; }
     #topbar { overflow: visible; padding-right: max(10px, env(safe-area-inset-right)); min-height: 50px; }
     #topbar > button, #topbar > select { min-height: 38px; }
     #providerBadge { flex: 0 1 auto !important; max-width: none; min-height: 34px; }
@@ -3061,7 +3062,8 @@ const PAGE_SHIM = `(() => {
   const token = "__TOKEN__", up = (m) => parent.postMessage(Object.assign({ vhPage: token }, m), "*");
   const say = (v) => { if (typeof v === "string") return v; if (v instanceof Error) return v.name + ": " + v.message; if (v instanceof Element) return "<" + v.tagName.toLowerCase() + (v.id ? "#" + v.id : "") + ">"; try { const s = JSON.stringify(v); return s === undefined ? String(v) : s; } catch (e) { return String(v); } };
   for (const k of ["log", "info", "warn", "error", "debug"]) { const o = console[k]; console[k] = (...a) => { try { up({ log: k === "info" || k === "debug" ? "log" : k, text: a.map(say).join(" ").slice(0, 2000) }); } catch (e) {} o.apply(console, a); }; }
-  addEventListener("error", (e) => { if (e.target && e.target !== window && (e.target.src || e.target.href)) up({ log: "error", text: "Could not load " + String(e.target.src || e.target.href).slice(0, 200) }); else up({ log: "error", text: (e.message || "Script error") + (e.lineno ? " (line " + e.lineno + ")" : "") }); }, true);
+  addEventListener("error", (e) => { if (e.target && e.target !== window && (e.target.src || e.target.href)) up({ log: "error", text: "Could not load " + String(e.target.src || e.target.href).slice(0, 200) }); else up({ log: "error", text: (e.message || "Script error") + place(e) }); }, true);
+  const place = (e) => { const u = String(e.filename || ""); let f = ""; if (/^data:/.test(u)) { const s = Array.from(document.scripts).find((x) => x.src === u); if (s) f = s.dataset.vh || ""; else try { const m = JSON.parse(document.querySelector("script[type=importmap]").textContent).imports; f = (Object.keys(m).find((k) => m[k] === u) || "").replace(/^ws\\//, ""); } catch (x) {} } return e.lineno ? " (" + (f ? f + ", " : "") + "line " + e.lineno + ")" : ""; };
   addEventListener("unhandledrejection", (e) => up({ log: "error", text: "Unhandled rejection: " + say(e.reason) }));
   addEventListener("securitypolicyviolation", (e) => up({ log: "warn", text: "Blocked by policy: " + e.blockedURI }));
   const mem = (seed) => { const m = new Map(Object.entries(seed || {})); const api = { getItem: (k) => (m.has(String(k)) ? m.get(String(k)) : null), setItem: (k, v) => { m.set(String(k), String(v)); save(); }, removeItem: (k) => { m.delete(String(k)); save(); }, clear: () => { m.clear(); save(); }, key: (i) => Array.from(m.keys())[i] || null }; const save = () => up({ store: Object.fromEntries(m) });
@@ -3099,6 +3101,9 @@ const PAGE_SHIM = `(() => {
 
 const JS_SPEC = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{0,2}\/[^"'\n]+)\2/g;
 function joinPath(base, rel) { const dir = base.split("/").slice(0, -1).join("/"); return normPath((rel[0] === "/" ? "" : dir + "/") + rel.split(/[?#]/)[0]); }
+/* Scripts go in as data: addresses. Safari hides what went wrong in an inline script of a sandboxed page ("Script error."),
+   and defer and async only mean something on a script with an address. */
+function scriptTag(attrs, code, file) { return "<script" + attrs + ' data-vh="' + escapeHtml(file) + '" src="data:text/javascript;charset=utf-8,' + encodeURIComponent(code) + '"></scr' + "ipt>"; }
 async function bundlePage(html, path, notes) {
   path = path || "index.html";
   const have = new Set(await listFsFiles());
@@ -3122,14 +3127,14 @@ async function bundlePage(html, path, notes) {
   const safe = (s) => s.replace(/<\/(script)/gi, "<\\/$1");
   html = await swap(html, /<script\b([^>]*)>([\s\S]*?)<\/script>/gi, async (all, attrs, body) => {
     const src = (/\bsrc\s*=\s*["']?([^"'\s>]+)/i.exec(attrs) || [])[1], isMod = /\btype\s*=\s*["']?module/i.test(attrs);
-    if (!src) return isMod ? "<script" + attrs + ">" + safe(await module(body, path)) + "</scr" + "ipt>" : all;
+    const type = (/\btype\s*=\s*["']?([^"'\s>]+)/i.exec(attrs) || [])[1];
+    if (type && !/^(module|text\/javascript|application\/javascript|text\/ecmascript)$/i.test(type)) return !src || !have.has(local(src) || "") ? all : "<script" + attrs.replace(/\bsrc\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/i, "") + ">" + safe(await readFsFile(local(src))) + "</scr" + "ipt>";
+    if (!src) return body.trim() ? scriptTag(attrs, isMod ? await module(body, path) : body, path) : all;
     const p = local(src);
     if (!p) return all;
     if (!have.has(p)) { note("Missing script: " + src); return all; }
-    const code = await readFsFile(p), rest = attrs.replace(/\bsrc\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/i, "").replace(/\bintegrity\s*=\s*"[^"]*"/i, "");
-    /* defer has no effect on an inline script, so a deferred one waits for the document itself. */
-    if (!isMod && /\bdefer\b/i.test(attrs)) return '<script' + rest.replace(/\bdefer\b/i, "") + ' src="data:text/javascript;charset=utf-8,' + encodeURIComponent(code) + '" defer></scr' + "ipt>";
-    return "<script" + rest + ">" + safe(isMod ? await module(code, p) : code) + "\n</scr" + "ipt>";
+    const code = await readFsFile(p);
+    return scriptTag(attrs.replace(/\bsrc\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/i, "").replace(/\bintegrity\s*=\s*"[^"]*"/i, ""), isMod ? await module(code, p) : code, p);
   });
   html = await swap(html, /<link\b[^>]*>/gi, async (tag) => {
     const href = (/\bhref\s*=\s*["']?([^"'\s>]+)/i.exec(tag) || [])[1], p = local(href);
@@ -3194,7 +3199,7 @@ async function openPreview(html, path) {
   const s = previewState;
   s.path = path || null; s.html = html; s.logs = [];
   const notes = [];
-  s.page = path ? await bundlePage(html, path, notes) : { html: html, head: "", data: {} };
+  s.page = await bundlePage(html, path, path ? notes : null);
   notes.forEach((n) => s.logs.push({ type: "warn", text: n }));
   els.previewTitle.textContent = path || "Live HTML Preview";
   reloadPreview();
@@ -4898,7 +4903,7 @@ function takeQueue() {
 }
 
 /* Streaming view of one answer. Finished paragraphs are drawn once and left alone; only the last, still growing part is
-   redrawn, at most once a frame. Long answers stay as smooth at the end as at the start. */
+   redrawn, at most 20 times a second. Long answers stay as smooth at the end as at the start. */
 function streamView(shell) {
   let text = "", why = "", solid = 0, queued = false, codeEl = null, codeFrom = 0;
   const done = el("div", "md"), tail = el("div", "md");
@@ -4920,15 +4925,26 @@ function streamView(shell) {
     if (why.length > whyShown) { shell.trace.style.display = ""; whyNode.appendData(why.slice(whyShown)); whyShown = why.length; if (shell.trace.open) shell.traceBody.scrollTop = shell.traceBody.scrollHeight; else shell.traceHint.textContent = why.slice(-160).replace(/\s+/g, " ").trim(); }
     scrollBottom();
   };
-  const ask = () => { if (queued) return; queued = true; if (document.hidden || !window.requestAnimationFrame) setTimeout(paint, 60); else requestAnimationFrame(paint); };
+  let drawn = 0, over = false;
+  const frame = () => { if (over) return; drawn = Date.now(); paint(); };
+  const ask = () => {
+    if (queued || over) return; queued = true;
+    const wait = drawn + 50 - Date.now();
+    if (document.hidden || !window.requestAnimationFrame) setTimeout(frame, 60);
+    else if (wait > 8) setTimeout(() => requestAnimationFrame(frame), wait - 8);
+    else requestAnimationFrame(frame);
+  };
   return {
     push(d) { if (d.content) text += d.content; if (d.reasoning) why += d.reasoning; if (d.content || d.reasoning) ask(); },
     reset() { text = ""; why = ""; solid = 0; whyShown = 0; codeEl = null; done.textContent = ""; tail.textContent = ""; whyNode.data = ""; shell.trace.style.display = "none"; },
     get text() { return text; }, get reasoning() { return why; },
     finish(content, reasoning) {
-      queued = true; /* a late frame must not draw over the final text */
+      over = true; /* a late frame must not draw over the final text */
       shell.bubble.classList.remove("streaming");
-      shell.bubble.innerHTML = renderMarkdown(content || "");
+      if (content && content === text && solid) { /* what is drawn already stays; only the last part is still to do */
+        const t = document.createElement("template"); t.innerHTML = renderMarkdown(text.slice(solid));
+        shell.bubble.replaceChildren(...done.childNodes, t.content);
+      } else shell.bubble.innerHTML = renderMarkdown(content || "");
       shell.bubble.style.display = content ? "" : "none";
       if (reasoning) { shell.trace.style.display = ""; shell.traceBody.textContent = reasoning; }
       shell.traceHint.textContent = "";
