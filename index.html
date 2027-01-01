@@ -1373,6 +1373,7 @@
   #topActions select { margin: 0; } #wasmBadge { white-space: nowrap; flex: none; }
   #btnMore { display: none; }
   @container topbar (max-width: 1080px) { #providerBadge .pv { display: none; } #topActions select { max-width: 150px !important; } #topActions button { font-size: 0; gap: 0; padding: 8px 10px; } #topActions button .icn { width: 16px; height: 16px; } }
+  @container topbar (max-width: 560px) { #modeSel { max-width: 132px; text-overflow: ellipsis; } }
   @container topbar (max-width: 760px) {
     #btnMore { display: inline-flex; font-size: 18px; padding: 4px 10px; background: transparent; }
     #topActions { display: none; position: absolute; top: calc(100% - 2px); right: 10px; z-index: 50; flex-direction: column; align-items: stretch; gap: 6px; min-width: 230px; padding: 10px; border-radius: 16px; background: linear-gradient(var(--dialog-bg), var(--dialog-bg)), var(--bg); border: .5px solid var(--border-strong); box-shadow: var(--shadow-2); }
@@ -1480,7 +1481,7 @@
   .enh-btn { background: transparent; color: var(--label2); font-size: 17px; padding: 6px 9px; } .enh-btn:hover { background: var(--hov2); color: var(--text); }
   #btnSend { border-radius: 12px; padding: 8px 15px; }
   #btnSend.stopping { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); box-shadow: none; }
-  #hint { max-width: 860px; }
+  #hint { max-width: 860px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #input::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #attachThumbs { display: flex; gap: 10px; margin-bottom: 10px; }
   #queueBar { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; } .queue-chip { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-radius: 12px; background: var(--panel2); border: .5px dashed var(--border-strong); font-size: 13px; } .queue-chip span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #editBar { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; padding: 7px 8px 7px 14px; border-radius: 12px; font-size: 13px; background: color-mix(in srgb, var(--accent) 12%, transparent); } #editBar span { flex: 1; }

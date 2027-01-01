@@ -63,7 +63,7 @@ Type `/` for commands, `@` to name a file, and press Ctrl+K (or Cmd+K) for every
 | **Undo** | Diffs before a write, checkpoints, a commit journal, a card after each turn with what changed, `/rewind` for the chat and its files |
 | **Running code** | JavaScript and test files (`describe`, `test`, `expect`, ES modules, CommonJS) in a sandbox with no network, no keys and a time limit |
 | **Checking pages** | Opens a page from the workspace out of sight, clicks and types in it, reports errors, missing files, anything wider than the screen, and sends the model a picture |
-| **Live preview** | The whole project with its scripts, styles and pictures, at computer, tablet or phone width, with a console and **Fix with agent** |
+| **Live preview** | The whole project with its scripts, styles and pictures, at computer, tablet or phone width, with a console and a button that hands its errors to the agent. On a wide screen it can stay beside the chat, and it refreshes itself when a file changes |
 | **MCP** | Tools from any MCP server that a browser can reach, in the current and the older form of the protocol; each call asks first unless you allow it |
 | **Approvals** | Read-only, ask or auto, with a rule per tool, "Always allow", and keys removed from anything the model sees |
 | **Project rules** | `AGENTS.md` or `CLAUDE.md` in the workspace is read at the start; `/init` writes one |
