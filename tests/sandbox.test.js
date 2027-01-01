@@ -23,6 +23,13 @@ describe("sandbox worker", () => {
   test("top-level await and imports", async () => {
     expect((await run({ code: "import { add } from './src/math.js';\nconst v = await Promise.resolve(2);\nadd(v, 3)" }, files)).result).toBe("5");
   });
+  test("the answer is the last expression, wherever its line begins", async () => {
+    expect((await run({ code: "let r = []; for (const f of [1, 2]) { await 0; r.push(f) } r.join()" })).result).toBe("1,2");
+    expect((await run({ code: "const a = await 1;\n({ a,\n  b: 2 })" })).result).toBe('{\n  "a": 1,\n  "b": 2\n}');
+    expect((await run({ code: "await 1; [3, 1, 2]\n  .sort()\n  .join(';')" })).result).toBe("1;2;3");
+    expect((await run({ code: "if (await 1) { return 5 }" })).result).toBe("5");
+    expect((await run({ code: "await 0; if (1) { let q = 2; }" })).result).toBe(null);
+  });
   test("errors keep their message", async () => {
     expect((await run({ code: "null.x" })).error).toContain("TypeError");
     expect((await run({ code: "require('left-pad')" })).error).toContain("npm are not available");

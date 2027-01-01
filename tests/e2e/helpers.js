@@ -21,9 +21,9 @@ async function model(page, turns) {
 async function open(page, storage = {}, opts = {}) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR|interactive-widget/.test(m.text())) errors.push(m.text()); });
   const all = { "glmagent.config.v1": { zaiKey: "test-key-123456" }, ...storage };
-  await page.addInitScript((s) => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1"); for (const k in s) if (s[k] !== null) localStorage.setItem(k, typeof s[k] === "string" ? s[k] : JSON.stringify(s[k])); }, all);
+  await page.addInitScript((s) => { if (window !== top) return; if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1"); for (const k in s) if (s[k] !== null) localStorage.setItem(k, typeof s[k] === "string" ? s[k] : JSON.stringify(s[k])); }, all);
   await page.goto(opts.url || FILE);
   await page.waitForSelector("#btnSend");
   page.errors = errors;
@@ -32,6 +32,8 @@ async function open(page, storage = {}, opts = {}) {
 /* The app's functions are plain globals of a classic script, so a page script can call them. */
 const tool = (page, name, args = {}) => page.evaluate(async ([n, a]) => JSON.parse(await executeTool(n, JSON.stringify(a))), [name, args]);
 const send = async (page, text) => { await page.fill("#input", text); await page.click("#btnSend"); };
+/* Waits for running transitions, so that positions and colors are the final ones. */
+const settle = async (page) => { await page.waitForTimeout(60); await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))])); };
 const idle = (page) => page.waitForFunction(() => !running);
 
-module.exports = { FILE, CORS, sse, say, call, model, open, tool, send, idle, AUTO: { "glmagent.perms.v1": { mode: "auto", rules: {} } } };
+module.exports = { FILE, CORS, sse, say, call, model, open, tool, send, idle, settle, AUTO: { "glmagent.perms.v1": { mode: "auto", rules: {} } } };

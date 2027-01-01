@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { open, model, say, call, tool, send, idle, AUTO, FILE } = require("./helpers.js");
+const { open, model, say, call, tool, send, idle, settle, AUTO } = require("./helpers.js");
 const S = require("./samples.js");
 
 const project = async (page) => { for (const [p, c] of [["index.html", S.SNAKE], ["style.css", S.STYLE], ["src/game.js", S.GAME], ["src/rules.js", S.RULES], ["tests/rules.test.js", S.TEST]]) await tool(page, "write_file", { path: p, content: c }); };
@@ -122,9 +122,9 @@ test("nothing sticks out at any width", async ({ page }) => {
   await open(page, AUTO); await send(page, "x"); await idle(page);
   for (const w of [320, 360, 393, 430, 768, 900, 1100, 1440]) {
     await page.setViewportSize({ width: w, height: 760 });
-    await page.evaluate((v) => toggleSidebar(v > 768), w); await page.waitForTimeout(380);
+    await page.evaluate((v) => toggleSidebar(v > 768), w); await settle(page);
     expect([w, await page.evaluate(fits)]).toEqual([w, []]);
-    for (const tab of ["chats", "files", "settings"]) { await page.evaluate((t) => showTab(t), tab); await page.waitForTimeout(w <= 768 ? 380 : 20); expect([w, tab, await page.evaluate(fits)]).toEqual([w, tab, []]); }
+    for (const tab of ["chats", "files", "settings"]) { await page.evaluate((t) => showTab(t), tab); await settle(page); expect([w, tab, await page.evaluate(fits)]).toEqual([w, tab, []]); }
   }
 });
 
@@ -161,8 +161,8 @@ test("every theme is readable as painted", async ({ page, isMobile }, info) => {
   for (const th of await page.evaluate(() => THEME_NAMES.filter((t) => t !== "auto"))) {
     const found = [];
     await page.evaluate((t) => applyTheme(t), th);
-    for (const tab of ["chats", "files", "settings"]) { await page.evaluate((t) => showTab(t), tab); await page.waitForTimeout(isMobile ? 380 : 180); found.push(...await page.evaluate(contrast)); }
-    await page.evaluate(() => { closeDrawer(); termToggle(true); confirmAction("Sure?", '<p class="muted">m</p>' + diffHtml("a\nb", "a\nc"), "Delete", { always: "write_file" }); }); await page.waitForTimeout(150);
+    for (const tab of ["chats", "files", "settings"]) { await page.evaluate((t) => showTab(t), tab); await settle(page); found.push(...await page.evaluate(contrast)); }
+    await page.evaluate(() => { closeDrawer(); termToggle(true); confirmAction("Sure?", '<p class="muted">m</p>' + diffHtml("a\nb", "a\nc"), "Delete", { always: "write_file" }); }); await settle(page);
     found.push(...await page.evaluate(contrast));
     await page.evaluate(() => { document.getElementById("confirmNo").click(); termToggle(false); });
     const u = [...new Set(found)]; if (u.length) all[th] = u;
@@ -176,6 +176,6 @@ test("controls have names, and tap targets are big enough on a phone", async ({ 
   const unnamed = () => [...document.querySelectorAll("button, input:not([type=file]), select, textarea, iframe, [role=button]")].filter((e) => { const label = e.getAttribute("aria-label") || e.title || e.textContent.trim() || (e.labels && e.labels.length) || (e.getAttribute("aria-labelledby")); return !label; }).map((e) => e.id || e.outerHTML.slice(0, 80));
   expect(await page.evaluate(unnamed)).toEqual([]);
   if (!isMobile) return;
-  const small = () => [...document.querySelectorAll("#topbar > button, #topbar > select, #composer button, #sidebar button, .note-row button")].filter((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width && s.visibility !== "hidden" && !e.closest("#sidebar.hidden") && (r.height < 30 || r.width < 30); }).map((e) => (e.id || e.title || e.textContent) + " " + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height));
-  for (const t of ["chats", "files", "settings"]) { await page.evaluate((x) => showTab(x), t); await page.waitForTimeout(380); expect(await page.evaluate(small)).toEqual([]); }
+  const small = () => [...document.querySelectorAll("#topbar > button, #topbar > select, #composer button, #sidebar button, .note-row button")].filter((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width && s.visibility !== "hidden" && !e.closest("#sidebar.hidden") && (r.height < 30 || r.width < 30); }).map((e) => (e.id || e.title || e.outerHTML.slice(0, 90)) + " " + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height));
+  for (const t of ["chats", "files", "settings"]) { await page.evaluate((x) => showTab(x), t); await settle(page); expect(await page.evaluate(small)).toEqual([]); }
 });

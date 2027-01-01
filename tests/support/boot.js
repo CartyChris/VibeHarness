@@ -85,7 +85,8 @@ const loadDom = () => {
   const withoutScript = html.replace(/<script>[\s\S]*?<\/script>/, "");
   const root = withoutScript.match(/<html[^>]*>([\s\S]*)<\/html>/);
   if (!root) throw new Error("index.html: <html> root not found");
-  document.documentElement.innerHTML = root[1];
+  /* jsdom does no layout, and its CSS parser does not know @container: the styles are left out. */
+  document.documentElement.innerHTML = root[1].replace(/<style>[\s\S]*?<\/style>/g, "<style></style>");
 };
 
 const boot = async (opts = {}) => {

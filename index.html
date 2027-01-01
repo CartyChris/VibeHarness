@@ -427,7 +427,7 @@
   #termScreen .tl { white-space: pre-wrap; word-break: break-all; min-height: 1.5em; }
   #termScreen .c30 { color: #7c7c80; } #termScreen .c31 { color: #ff6961; } #termScreen .c32 { color: #5dd97c; } #termScreen .c33 { color: #ffd60a; }
   #termScreen .c34 { color: #0a84ff; } #termScreen .c35 { color: #bf5af2; } #termScreen .c36 { color: #64d2ff; } #termScreen .c37 { color: #f5f5f7; }
-  #termScreen .c90 { color: #98989d; } #termScreen .c91 { color: #ff8a80; } #termScreen .c92 { color: #8feb9e; } #termScreen .c93 { color: #ffe14d; }
+  #termScreen .c90 { color: #a6a6ad; } #termScreen .c91 { color: #ff8a80; } #termScreen .c92 { color: #8feb9e; } #termScreen .c93 { color: #ffe14d; }
   #termScreen .c94 { color: #6db2ff; } #termScreen .c95 { color: #d9a0f7; } #termScreen .c96 { color: #9be4ff; } #termScreen .c97 { color: #ffffff; }
   #termScreen .bold { font-weight: 700; } #termScreen .italic { font-style: italic; } #termScreen .under { text-decoration: underline; } #termScreen .dim { opacity: .55; }
   #termScreen .cursor { background: var(--accent); color: var(--on-accent); border-radius: 2px; }
@@ -1291,7 +1291,7 @@
   button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
   button.primary, #jumpPill { background: linear-gradient(180deg, var(--fill1), var(--fill2)); color: var(--on-accent); }
   button.primary:hover { background: linear-gradient(180deg, var(--fill1), var(--fill2)); filter: brightness(1.08); }
-  button.danger, button.destructive { background: color-mix(in srgb, var(--red) 15%, transparent); color: var(--red); box-shadow: none; }
+  button.danger, button.destructive { background: color-mix(in srgb, var(--red) 15%, transparent); color: color-mix(in srgb, var(--red) 62%, var(--text)); box-shadow: none; }
   button.danger:hover, button.destructive:hover { background: color-mix(in srgb, var(--red) 24%, transparent); filter: none; }
   button.quiet { background: transparent; opacity: .75; padding: 4px 6px; }
   button.quiet:hover, button.quiet:focus-visible { background: var(--hov2); opacity: 1; }
@@ -1300,7 +1300,7 @@
   button.wide { width: 100%; margin-top: 8px; }
   a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; border-radius: 8px; }
   #chat:focus-visible, .dlg-body:focus-visible { outline: none; }
-  .row { flex-wrap: wrap; margin-top: 8px; }
+  .row { flex-wrap: wrap; margin-top: 8px; } .row + .grid2, .row + label, .row + .field { margin-top: 14px; }
   .row > * { flex: 1 1 auto; }
   .row > .fit { flex: 0 0 auto; }
   .row-end { display: flex; justify-content: flex-end; margin-bottom: 6px; }
@@ -1338,7 +1338,7 @@
   .session-row.active { background: color-mix(in srgb, var(--accent) 15%, transparent); }
   .session-name { flex: 1; min-width: 0; justify-content: flex-start; background: transparent !important; padding: 8px 9px; text-align: left; }
   .session-name .n { flex: 1; overflow: hidden; text-overflow: ellipsis; }
-  .session-name .when { color: var(--muted); font-size: 11px; font-weight: 400; }
+  .session-name .when { color: var(--label2); font-size: 11px; font-weight: 400; }
   .session-row .quiet { opacity: 0; }
   .session-row:hover .quiet, .session-row:focus-within .quiet { opacity: .8; }
   .session-row .quiet:hover, .session-row .quiet:focus-visible { opacity: 1; }
@@ -1359,7 +1359,8 @@
 
   /* ---------- Top bar ---------- */
   #topbar { flex-wrap: nowrap; min-height: 54px; position: relative; z-index: 30; }
-  #providerBadge { display: inline-flex; gap: 7px; align-items: baseline; max-width: 340px; min-width: 0; overflow: hidden; padding: 5px 12px; }
+  #topbar { container: topbar / inline-size; }
+  #providerBadge { display: inline-flex; gap: 7px; align-items: center; flex: 0 1 auto; max-width: 340px; min-width: 96px; overflow: hidden; padding: 5px 12px; }
   #providerBadge .pv { font-weight: 600; } #providerBadge .md-name { font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
   #providerBadge.other { color: var(--accent-bright); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
   #providerBadge.spare { border-style: dashed; border-width: 1px; }
@@ -1367,8 +1368,14 @@
   #stepBadge { white-space: nowrap; font-variant-numeric: tabular-nums; }
   #stepBadge:not(:empty) { color: var(--text); animation: none; }
   #topActions { display: flex; align-items: center; gap: 8px; }
-  #topActions select { margin: 0; }
+  #topActions select { margin: 0; } #wasmBadge { white-space: nowrap; flex: none; }
   #btnMore { display: none; }
+  @container topbar (max-width: 1120px) { #providerBadge .pv { display: none; } #topActions select { max-width: 150px !important; } #topActions button { font-size: 0; gap: 0; padding: 8px 10px; } #topActions button .icn { width: 16px; height: 16px; } }
+  @container topbar (max-width: 760px) {
+    #btnMore { display: inline-flex; font-size: 18px; padding: 4px 10px; background: transparent; }
+    #topActions { display: none; position: absolute; top: calc(100% - 2px); right: 10px; z-index: 50; flex-direction: column; align-items: stretch; gap: 6px; min-width: 230px; padding: 10px; border-radius: 16px; background: linear-gradient(var(--dialog-bg), var(--dialog-bg)), var(--bg); border: .5px solid var(--border-strong); box-shadow: var(--shadow-2); }
+    #topActions.open { display: flex; } #topActions button { justify-content: flex-start; min-height: 42px; font-size: 13px; gap: 7px; padding: 8px 14px; } #topActions select { max-width: none !important; width: 100% !important; } #wasmBadge { align-self: flex-start; }
+  }
 
   /* ---------- Chat ---------- */
   #chat { scroll-behavior: auto; padding: 24px 24px 12px; overflow-anchor: none; }
@@ -1379,9 +1386,10 @@
   .msg.user .who { color: var(--label2); } .msg.assistant .who { color: var(--label2); }
   .msg.assistant .bubble { background: transparent; border: none; box-shadow: none; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; font-size: 15px; line-height: 1.62; }
   .msg.assistant.bare { display: none; }
+  .msg.assistant.step .who { height: 0; min-height: 0; font-size: 0; justify-content: flex-end; position: relative; z-index: 2; } .msg.assistant.step { margin-bottom: 10px; }
   .msg.user .bubble { background: linear-gradient(180deg, var(--fill1), var(--fill2)); color: var(--on-accent); box-shadow: none; font-size: 15px; max-width: min(88%, 640px); }
   .msg.user .bubble .code-wrap { color: var(--text); }
-  .msg.user .bubble code.inline { background: color-mix(in srgb, var(--on-accent) 18%, transparent); color: inherit; }
+  .msg.user .bubble code.inline { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-accent) 45%, transparent); color: inherit; }
   .msg.user.editing .bubble { outline: 2px dashed var(--accent-bright); outline-offset: 3px; }
   .bubble > :first-child, .md > :first-child, .tool-sec .md > :first-child { margin-top: 0; } .bubble > :last-child, .md > :last-child { margin-bottom: 0; }
   .bubble p, .md p { margin: 8px 0; }
@@ -1438,7 +1446,7 @@
   code i, pre i { font-style: normal; } .s-key { color: var(--syn-key); } .s-str { color: var(--syn-str); } .s-num { color: var(--syn-num); } .s-fn { color: var(--syn-fn); } .s-com { color: var(--syn-com); font-style: italic !important; } .s-pun { color: var(--label2); } .s-del { color: var(--red); }
 
   .diff { background: var(--code-bg); max-height: 50vh; overflow: auto; line-height: 1.5; } .diff .dl { padding-left: 0; overflow-wrap: anywhere; } .diff .add, .diff .del { color: var(--text); } .diff .add { background: color-mix(in srgb, var(--green) 17%, transparent); } .diff .del { background: color-mix(in srgb, var(--red) 15%, transparent); }
-  .diff .ctx { color: var(--label2); } .diff .ln { display: inline-block; width: 42px; padding-right: 10px; margin-right: 6px; text-align: right; color: var(--muted); user-select: none; border-right: .5px solid var(--border); } .diff .fold { color: var(--muted); padding: 3px 12px 3px 58px; background: var(--hov1); font-family: var(--sans); }
+  .diff .ctx { color: var(--label2); } .diff .ln { display: inline-block; width: 42px; padding-right: 10px; margin-right: 6px; text-align: right; color: var(--label2); user-select: none; border-right: .5px solid var(--border); } .diff .fold { color: var(--muted); padding: 3px 12px 3px 58px; background: var(--hov1); font-family: var(--sans); }
   .diff-path { font: 600 13px var(--mono); margin: 16px 0 6px; } .diff-path:first-child { margin-top: 0; } .tag { font: 600 11px var(--sans); }
   .tool-body .diff { max-height: none; }
 
@@ -1523,23 +1531,21 @@
     #sidebar button { min-height: 40px; } #sidebar .quiet { min-width: 36px; } .with-eye .eye { min-height: 34px !important; top: 5px; }
     #topbar { overflow: visible; padding-right: max(10px, env(safe-area-inset-right)); min-height: 50px; }
     #topbar > button, #topbar > select { min-height: 38px; }
-    #providerBadge { flex: 0 1 auto !important; max-width: none; } #providerBadge .pv { display: none; }
-    #modeSel { flex: 0 0 auto; width: 88px; font-size: 14px; padding: 6px 24px 6px 10px; }
+    #providerBadge { flex: 0 1 auto !important; max-width: none; min-height: 34px; }
+    #modeSel { flex: 0 0 auto; width: 86px; font-size: 14px; padding: 6px 24px 6px 12px; }
     #stepBadge { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     #btnStop, #btnPause { padding: 6px 10px; } #topbar #btnStop { display: none !important; }
-    #btnMore { display: inline-flex; font-size: 18px; padding: 4px 10px; background: transparent; }
-    #topActions { display: none; position: absolute; top: calc(100% - 2px); right: 10px; z-index: 50; flex-direction: column; align-items: stretch; gap: 6px; min-width: 230px; padding: 10px; border-radius: 16px; background: var(--dialog-bg); border: .5px solid var(--border-strong); box-shadow: var(--shadow-2); }
-    #topActions.open { display: flex; } #topActions button { justify-content: flex-start; min-height: 42px; } #topActions select { max-width: none !important; width: 100% !important; } #wasmBadge { align-self: flex-start; }
     #chat { padding: 12px 14px 8px; } .msg.user .bubble { max-width: 90%; }
     .msg .who { min-height: 30px; } .msg-actions button { min-height: 30px; min-width: 34px; }
     #composer { padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); } #composerInner { padding: 6px 6px 6px 10px; max-width: 100%; box-shadow: 0 4px 18px rgba(0, 0, 0, .18), 0 0 0 .5px var(--border-strong); } #suggest { left: 10px; right: 10px; }
     #btnSend { min-height: 42px; min-width: 64px; } .enh-btn { min-width: 42px; }
-    .sug .muted { display: none; } .sug { padding: 11px; }
+    .sug:has(.muted) .args { display: none; } .sug .muted { font-size: 12.5px; } .sug { padding: 11px; }
     #jumpPill { bottom: 118px; }
     #planCard { position: static; order: 1; width: auto; margin: 8px 10px 0; max-height: 34dvh; box-shadow: none; flex: none; } #planCard.folded { width: auto; } #topbar { order: 0; } #chat { order: 2; } #composer { order: 3; }
     #chatSearchBar { left: 10px; right: 10px; top: 56px; } #chatSearchBar input { flex: 1; width: auto; min-width: 0; }
     dialog[open] { max-height: 92dvh; } .dlg-head { padding-top: 20px; } .dlg-foot button { min-height: 42px; } .dlg-foot button.primary { flex: 1 1 auto; }
-    #previewDialog { height: 96dvh; max-height: 96dvh; } #previewDialog .dlg-body { padding: 0; } #previewFrame { border-radius: 0; border: none; } #previewSizes { display: none; } #previewDialog .dlg-head button, #fileViewDialog .dlg-head button { min-height: 36px; }
+    #dlgModel .dlg-body, #dlgSnips .dlg-body { height: auto; min-height: 36dvh; max-height: 60dvh; } .msg.assistant.step .msg-actions { display: none; }
+    #previewDialog { width: 100%; max-width: none; height: 96dvh; max-height: 96dvh; } #previewDialog .dlg-body { padding: 0; } #previewFrame { border-radius: 0; border: none; } #previewSizes { display: none; } #previewDialog .dlg-head button, #fileViewDialog .dlg-head button { min-height: 36px; }
     #fileEdit { height: 56dvh; }
     .help-list, .hero-chips { grid-template-columns: 1fr; } .help-row { min-height: 40px; }
     #termPanel { border-radius: 14px 14px 0 0; left: 0 !important; top: auto !important; right: 0 !important; bottom: 0 !important; width: auto; height: min(80dvh, 640px); } #termKeys { display: flex; } #termScroll { padding: 10px 12px; font-size: 13px; }
@@ -2261,7 +2267,7 @@ function escapeHtml(s) {
 }
 
 let stickBottom = true;
-function scrollBottom() { if (stickBottom) chatEl.scrollTop = chatEl.scrollHeight; }
+function scrollBottom() { if (stickBottom) chatEl.scrollTop = chatEl.querySelector(":scope > .hero") ? 0 : chatEl.scrollHeight; }
 
 /* ---------- Markdown rendering ---------- */
 /* Everything from a model is escaped first; only the tags written here reach the page. Pictures from the web show as links,
@@ -2968,16 +2974,21 @@ function workerSource(opts) {
     '};',
     /* Indirect eval keeps "the value of the last expression"; code with a top-level await falls back to an async body.
        The marker tells a syntax error in the code (nothing ran yet) from one that the running code threw. */
+    /* Code that needs an async body: the longest-standing habit is that the last expression is the answer, so try each place where a statement could begin, from the end. */
+    'function __answerFrom(A, args, body) {',
+    '  const text = body.replace(/[;\\s]+$/, ""), starts = [0], re = /[;}\\n]/g; let m; while ((m = re.exec(text))) starts.push(m.index + 1);',
+    '  for (let i = starts.length - 1, n = 0; i >= 0 && n < 60; i--) { const tail = text.slice(starts[i]); if (!tail.trim() || /^\\s*(\\/\\/|function\\b|class\\b|async\\s+function\\b)/.test(tail)) continue; n++; try { return new A(...args, text.slice(0, starts[i]) + "\\n;return (" + tail + "\\n);"); } catch (e) {} }',
+    '  return null;',
+    '}',
     'self.require = require; self.test = test; self.it = it; self.describe = describe; self.expect = expect; self.assert = assert; self.beforeEach = beforeEach; self.afterEach = afterEach; self.beforeAll = beforeAll; self.afterAll = afterAll; self.global = self; self.process = process; self.readFile = (p) => { const f = __norm(String(p)); if (!(f in __files)) throw new Error("No such file: " + p); return __files[f]; }; self.listFiles = () => Object.keys(__files);',
     'async function __evalCode(code) {',
     '  self.__ran = 0;',
     '  try { return await (0, eval)("self.__ran=1;" + code); } catch (err) {',
     '    if (self.__ran || !(err instanceof SyntaxError) || !/\\bawait\\b|\\bimport\\b|\\bexport\\b|\\breturn\\b/.test(code)) throw err;',
     '    const A = Object.getPrototypeOf(async function () {}).constructor;',
-    '    const body = __toCjs(code), lines = body.trimEnd().split("\\n"), last = lines.length - 1; let fn = null;',
+    '    const body = __toCjs(code);',
     '    const args = ["exports", "require", "__def", "__imp"], vals = [{}, require, __def, async (x) => require(x)];',
-    '    if (!/^\\s*(return|const|let|var|if|for|while|function|class|\\}|\\/\\/)/.test(lines[last])) { const tried = lines.slice(0, last).concat("return (" + lines[last].replace(/;\\s*$/, "") + "\\n);").join("\\n"); try { fn = new A(...args, tried); } catch (e2) {} }',
-    '    if (!fn) fn = new A(...args, body);',
+    '    const fn = (/\\breturn\\b/.test(body.trimEnd().split("\\n").pop()) ? null : __answerFrom(A, args, body)) || new A(...args, body);',
     '    return await fn(...vals);',
     '  }',
     '}',
@@ -4704,7 +4715,7 @@ function renderHistory(all) {
         const shell = renderAssistantShell(m.by);
         if (m.reasoning) { shell.trace.style.display = ""; shell.traceBody.textContent = m.reasoning; }
         if (m.content) shell.bubble.innerHTML = renderMarkdown(m.content); else shell.bubble.style.display = "none";
-        if (!m.content && !m.reasoning) shell.wrap.classList.add("bare");
+        markStep(shell.wrap, m);
         addAssistantActions(shell.wrap, i);
         for (const tc of m.tool_calls || []) { const run = renderToolRun(tc.function.name, tc.function.arguments || "{}"), r = results.get(tc.id); run.finish(r ? r.content : '{"error":"Interrupted before it finished."}', true); results.delete(tc.id); }
         if (m.turn) renderTurnCard(m.turn);
@@ -4774,6 +4785,12 @@ function enhMsgActions(wrap, index) {
   box.appendChild(iconBtn("restore", "Rewind to before this message, files included", idle(() => rewindTo(index))));
   box.appendChild(iconBtn("fork", "Fork conversation into a new session from here", idle(() => forkSession(index))));
   who.appendChild(box);
+}
+/* A turn of many steps carries its name once at the start and once at the answer; a step that only calls tools shows just the calls. */
+function markStep(wrap, m) {
+  if (!m.content && !m.reasoning) { wrap.classList.add("bare"); return; }
+  if (!(m.tool_calls || []).length) return;
+  for (let p = wrap.previousElementSibling; p && !p.classList.contains("user"); p = p.previousElementSibling) if (p.classList.contains("assistant") && !p.classList.contains("bare")) { wrap.classList.add("step"); return; }
 }
 function addAssistantActions(wrap, index) {
   const m = messages[index]; if (!m || !m.content) return;
@@ -5007,6 +5024,7 @@ async function runAgent(userText, opts) {
     }
     messages.push(assistantMsg);
     shell.index = messages.length - 1;
+    markStep(shell.wrap, messages[messages.length - 1]);
     addAssistantActions(shell.wrap, messages.length - 1);
     saveHistorySoon();
 
@@ -5438,6 +5456,11 @@ async function handleSlash(text) {
       toast("Unknown command: /" + cmd + (near ? ". Did you mean /" + near + "?" : " — try /help"), true);
     }
   }
+}
+/* "Code — full tool access" on a wide screen, "Code" on a phone. */
+function fitModeNames() {
+  const short = isNarrow();
+  for (const o of els.modeSel.options) { const long = o.dataset.long || (o.dataset.long = o.textContent); o.textContent = short ? long.split(" — ")[0] : long; }
 }
 function setMode(m) { els.modeSel.value = m; readCfgFromUi(); }
 function openHelp() {
@@ -6633,12 +6656,17 @@ function enhWireComposerLint() {
 
 /* ============================== Auto-scroll pause ============================== */
 function enhWireAutoScroll() {
+  /* Only a scroll up by the reader lets go of the end: new text or a picture that loads late must not. */
+  let lastTop = 0;
   chatEl.addEventListener("scroll", () => {
-    const d = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight;
-    stickBottom = d < 80;
+    const top = chatEl.scrollTop, d = chatEl.scrollHeight - top - chatEl.clientHeight;
+    if (d < 80) stickBottom = true; else if (top < lastTop - 1) stickBottom = false;
+    lastTop = top;
     const pill = $("jumpPill");
     if (pill) pill.style.display = (d > 400 || (!stickBottom && running)) ? "block" : "none";
   }, { passive: true });
+  chatEl.addEventListener("load", scrollBottom, true);
+  if (window.ResizeObserver) new ResizeObserver(scrollBottom).observe(chatEl);
   const pill = document.createElement("button");
   pill.id = "jumpPill";
   pill.innerHTML = icon("arrowDown") + "<span> Jump to latest</span>";
@@ -6866,6 +6894,7 @@ function wireSidebar() {
   const hidden = els.sidebar.classList.contains("hidden");
   showTab($("pane-" + tab) ? tab : "chats"); if (hidden) toggleSidebar(false);
   const find = $("sessionFind"); find.addEventListener("input", renderSessions);
+  fitModeNames(); if (window.matchMedia) { const q = window.matchMedia("(max-width: 768px)"); if (q && q.addEventListener) q.addEventListener("change", fitModeNames); }
   const more = $("btnMore"), menu = $("topActions");
   const setMenu = (on) => { menu.classList.toggle("open", on); more.setAttribute("aria-expanded", String(on)); };
   more.addEventListener("click", (e) => { e.stopPropagation(); setMenu(!menu.classList.contains("open")); });
@@ -7402,7 +7431,7 @@ function enhWireKeys() {
     else if (k === "/") { e.preventDefault(); openShortcuts(); }
     else if (k === "f" && !e.shiftKey) {
       const tag = (document.activeElement && document.activeElement.tagName) || "";
-      if (!(!["INPUT", "TEXTAREA", "SELECT"].includes(tag) || (document.activeElement === inputEl && !inputEl.value))) { e.preventDefault(); window.__enhOpenSearch(); }
+      if (!["INPUT", "TEXTAREA", "SELECT"].includes(tag) || (document.activeElement === inputEl && !inputEl.value)) { e.preventDefault(); window.__enhOpenSearch(); }
     }
     else if (k === "b") {
       const tag = (document.activeElement && document.activeElement.tagName) || "";

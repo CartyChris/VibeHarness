@@ -10,7 +10,8 @@
     "tokens:calibrate": "node tools/calibrate-tokens.mjs",
     "test:browsers": "playwright test app",
     "contrast": "node tools/contrast.mjs",
-    "inventory": "node tools/inventory.mjs"
+    "inventory": "node tools/inventory.mjs",
+    "bench": "node tools/bench.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
