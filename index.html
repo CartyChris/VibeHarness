@@ -1505,6 +1505,8 @@
   .ask-dialog { max-width: 440px; } .ask-dialog label.field { margin: 0; } .ask-dialog form { display: contents; }
   #confirmDialog { max-width: 760px; } #confirmBody > :first-child { margin-top: 0; } #confirmBody > :last-child { margin-bottom: 0; }
   #previewDialog { width: 96vw; max-width: 1280px; height: 92dvh; } #previewDialog .dlg-body { display: flex; justify-content: center; padding: 10px; background: var(--hov1); }
+  #previewDialog.docked { position: static; margin: 0; width: clamp(380px, 42%, 900px); max-width: none; height: 100%; max-height: none; flex: none; border: 0; border-left: .5px solid var(--border-strong); border-radius: 0; box-shadow: none; animation: none; } #previewDialog.docked .dlg-body { padding: 0; } #previewDialog.docked #previewFrame { border: 0; border-radius: 0; }
+  @media (max-width: 1099px) { #btnPreviewDock { display: none; } } #btnPreviewDock[aria-pressed="true"] { background: var(--hov3); }
   #previewFrame { height: 100%; flex: none; } #previewFrame[data-size="tablet"] { width: min(820px, 100%); } #previewFrame[data-size="phone"] { width: min(393px, 100%); }
   #previewSizes { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--hov1); } #previewSizes button { background: transparent; } #previewSizes button[aria-pressed="true"] { background: var(--hov3); }
   #previewLog { max-height: 26vh; overflow: auto; border-top: .5px solid var(--border); padding: 8px 16px; flex: none; }
@@ -1875,6 +1877,7 @@
 <dialog id="previewDialog" aria-labelledby="previewTitle">
   <div class="dlg-head"><span id="previewTitle">Live HTML Preview</span><span class="spacer"></span>
     <span id="previewSizes" role="group" aria-label="Width"><button class="small" data-size="full" aria-pressed="true" aria-label="Full width" title="Full width"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button><button class="small" data-size="tablet" aria-pressed="false" aria-label="Tablet" title="Tablet"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M11 17h2"/></svg></button><button class="small" data-size="phone" aria-pressed="false" aria-label="Phone" title="Phone"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></button></span>
+    <button class="small" id="btnPreviewDock" aria-pressed="false" aria-label="Keep beside the chat" title="Keep beside the chat"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/></svg></button>
     <button class="small" id="btnPreviewReload" aria-label="Reload" title="Reload"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg></button>
     <button class="small" id="btnPreviewSave" aria-label="Save as one file" title="Save as one file"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5M4 19h16"/></svg></button>
     <button class="small" onclick="document.getElementById('previewDialog').close()"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> Close</button></div>
@@ -2762,7 +2765,7 @@ async function grepFiles(args) {
 }
 
 let treeTimer = null;
-function renderTreeSoon() { clearTimeout(treeTimer); treeTimer = setTimeout(renderTree, 120); }
+function renderTreeSoon() { previewFollows(); clearTimeout(treeTimer); treeTimer = setTimeout(renderTree, 120); }
 let treeRun = 0;
 async function renderTree() {
   clearTimeout(treeTimer);
@@ -3203,8 +3206,36 @@ async function openPreview(html, path) {
   s.page = await bundlePage(html, path, path ? notes : null);
   notes.forEach((n) => s.logs.push({ type: "warn", text: n }));
   els.previewTitle.textContent = path || "Live HTML Preview";
+  showPreview();
   reloadPreview();
-  if (!els.previewDialog.open) els.previewDialog.showModal();
+}
+/* The preview opens over the chat, or on a wide screen beside it, where it stays while you talk to the agent. */
+const DOCK_MIN = "(min-width: 1100px)";
+function showPreview() {
+  const d = els.previewDialog, wide = !!(window.matchMedia && window.matchMedia(DOCK_MIN).matches);
+  let want = false; try { want = localStorage.getItem("glmagent.dock.v1") === "1"; } catch (e) {}
+  const dock = wide && want;
+  $("btnPreviewDock").setAttribute("aria-pressed", String(dock));
+  if (d.open && d.classList.contains("docked") === dock) return false;
+  const focus = document.activeElement;
+  if (d.open) d.close();
+  d.classList.toggle("docked", dock);
+  const home = dock ? $("app") : document.body; if (d.parentNode !== home) home.appendChild(d);
+  if (dock) { d.show(); if (focus && focus !== document.body && focus.focus && !d.contains(focus)) focus.focus({ preventScroll: true }); } else d.showModal();
+  return true;
+}
+/* An open preview follows the files: it reloads when something it is made of has changed. */
+function previewFollows() {
+  clearTimeout(previewFollows.t);
+  if (!els.previewDialog.open || !previewState.path) return;
+  previewFollows.t = setTimeout(async () => {
+    const s = previewState, path = s.path; if (!els.previewDialog.open || !path) return;
+    try {
+      const html = await readFsFile(path), notes = [], page = await bundlePage(html, path, notes);
+      if (s.path !== path || !els.previewDialog.open || JSON.stringify(page) === JSON.stringify(s.page)) return;
+      s.html = html; s.page = page; s.logs = notes.map((n) => ({ type: "warn", text: n })); reloadPreview();
+    } catch (e) {} /* the page itself was deleted or moved: the last good one stays */
+  }, 500);
 }
 function reloadPreview() {
   const s = previewState;
@@ -3230,19 +3261,21 @@ function wirePreview() {
     if (d.log) { if (previewState.logs.length < 500) previewState.logs.push({ type: d.log, text: d.text }); clearTimeout(renderPreviewLog.t); renderPreviewLog.t = setTimeout(renderPreviewLog, 60); }
     else if (d.store) try { sessionStorage.setItem(previewStoreKey(), JSON.stringify(d.store)); } catch (x) {}
   });
-  els.previewDialog.addEventListener("close", () => { els.previewFrame.srcdoc = ""; previewState.token = ""; });
+  els.previewDialog.addEventListener("close", () => { if (els.previewDialog.open) return; /* it only changed places */ els.previewFrame.srcdoc = ""; previewState.token = ""; });
   $("previewSizes").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-size]"); if (!b) return;
     previewState.size = b.dataset.size;
     $("previewSizes").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     els.previewFrame.dataset.size = b.dataset.size;
   });
+  $("btnPreviewDock").addEventListener("click", () => { let on = false; try { on = localStorage.getItem("glmagent.dock.v1") === "1"; localStorage.setItem("glmagent.dock.v1", on ? "0" : "1"); } catch (e) {} if (showPreview()) reloadPreview(); });
+  if (window.matchMedia) { const q = window.matchMedia(DOCK_MIN); if (q && q.addEventListener) q.addEventListener("change", () => { if (els.previewDialog.open && showPreview()) reloadPreview(); }); }
   $("btnPreviewReload").addEventListener("click", async () => { const s = previewState; if (s.path) { try { s.html = await readFsFile(s.path); } catch (e) {} await openPreview(s.html, s.path); } else reloadPreview(); });
   $("btnPreviewLog").addEventListener("click", () => { const b = $("previewLog"); b.hidden = !b.hidden; $("btnPreviewLog").setAttribute("aria-expanded", String(!b.hidden)); });
   $("btnPreviewSave").addEventListener("click", () => { const p = previewState.page; downloadBlob(new Blob([p.head ? withHead(p.html, p.head) : p.html], { type: "text/html" }), (previewState.path || "page.html").split("/").pop()); });
   $("btnPreviewFix").addEventListener("click", () => {
     const errs = Array.from(new Set(previewState.logs.filter((l) => l.type === "error").map((l) => l.text))).slice(0, 10);
-    els.previewDialog.close();
+    if (!els.previewDialog.classList.contains("docked")) els.previewDialog.close();
     setComposer("The preview of " + (previewState.path || "the page above") + " shows these errors. Please fix them, then check the page again:\n" + errs.map((t) => "- " + t).join("\n"));
   });
 }
@@ -7455,7 +7488,7 @@ function enhWireKeys() {
     const mod = e.ctrlKey || e.metaKey;
     if (!mod) return;
     const k = e.key.toLowerCase();
-    if (e.altKey || document.querySelector("dialog[open]") && k !== "k") return;
+    if (e.altKey || document.querySelector("dialog[open]:not(.docked)") && k !== "k") return;
     if (k === "k") { e.preventDefault(); openPalette(); }
     else if (k === "p") { e.preventDefault(); openFileJumper(); }
     else if (k === "/") { e.preventDefault(); openShortcuts(); }
@@ -7904,7 +7937,7 @@ async function lateBoot() {
   if (h && h.queryPermission && !rootHandle) { let ok = ""; try { ok = await h.queryPermission({ mode: "readwrite" }); } catch (e) {} if (ok === "granted") await setMount(h); else mountSaved = h; }
   await restoreJournal();
   if (!rootHandle) { loadCheckpoints(); await renderTree(); }
-  if (!document.querySelector("dialog[open]")) mcpConnectAll();
+  if (!document.querySelector("dialog[open]:not(.docked)")) mcpConnectAll();
 }
 
 function hwContextBlock() {

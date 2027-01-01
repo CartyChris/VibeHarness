@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { open, model, say, call, tool, send, idle, settle, AUTO } = require("./helpers.js");
+const { open, model, say, call, tool, send, idle, settle, AUTO, serve } = require("./helpers.js");
 const S = require("./samples.js");
 
 const project = async (page) => { for (const [p, c] of [["index.html", S.SNAKE], ["style.css", S.STYLE], ["src/game.js", S.GAME], ["src/rules.js", S.RULES], ["tests/rules.test.js", S.TEST]]) await tool(page, "write_file", { path: p, content: c }); };
@@ -178,4 +178,63 @@ test("controls have names, and tap targets are big enough on a phone", async ({ 
   if (!isMobile) return;
   const small = () => [...document.querySelectorAll("#topbar > button, #topbar > select, #composer button, #sidebar button, .note-row button")].filter((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width && s.visibility !== "hidden" && !e.closest("#sidebar.hidden") && (r.height < 30 || r.width < 30); }).map((e) => (e.id || e.title || e.outerHTML.slice(0, 90)) + " " + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height));
   for (const t of ["chats", "files", "settings"]) { await page.evaluate((x) => showTab(x), t); await settle(page); expect(await page.evaluate(small)).toEqual([]); }
+});
+
+test("the preview can stay beside the chat and follows the files", async ({ page, isMobile }) => {
+  test.skip(isMobile, "wide screens only");
+  await model(page, [call(["edit_file", { path: "index.html", find: "<h1>Snake</h1>", replace: "<h1>Python</h1>" }]), say("Renamed.")]);
+  const errors = await open(page, AUTO); await project(page);
+  await page.evaluate(() => handleSlash("/preview"));
+  await page.click("#btnPreviewDock");
+  await expect(page.locator("#previewDialog")).toHaveClass(/docked/);
+  const frame = page.frameLocator("#previewFrame");
+  await expect(frame.locator("h1")).toHaveText("Snake");
+  const chat = await page.locator("#main").boundingBox(), side = await page.locator("#previewDialog").boundingBox();
+  expect(Math.round(chat.x + chat.width)).toBeLessThanOrEqual(Math.round(side.x) + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await send(page, "call it Python"); await idle(page);
+  await expect(frame.locator("h1")).toHaveText("Python");
+  await page.click("#input"); await page.keyboard.press("Control+/"); await expect(page.locator("#dlgShortcuts")).toBeVisible(); await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expect(page.locator("#previewDialog")).not.toHaveClass(/docked/);
+  await expect(frame.locator("h1")).toHaveText("Python");
+  expect(errors).toEqual([]);
+});
+
+test("a mounted folder: real files are read, changed, moved, deleted and brought back", async ({ page }, info) => {
+  test.skip(info.project.name === "iphone" || info.project.name === "safari", "these have no folder access");
+  const web = await serve();
+  try {
+    const errors = await open(page, AUTO, { url: web.url });
+    /* The browser's private folder has the same interface as a folder picked from the disk. */
+    await page.evaluate(async () => { const root = await navigator.storage.getDirectory(), d = await root.getDirectoryHandle("proj", { create: true }); const w = await (await d.getFileHandle("keep.txt", { create: true })).createWritable(); await w.write("one\r\ntwo"); await w.close(); await setMount(d); });
+    expect((await tool(page, "list_files")).files).toEqual(["keep.txt"]);
+    await tool(page, "edit_file", { path: "keep.txt", find: "one\ntwo", replace: "1\n2" });
+    await tool(page, "write_file", { path: "deep/er/a.js", content: "export const a = 1;" });
+    await tool(page, "write_file", { path: "deep/b.test.js", content: 'import { a } from "./er/a.js"; test("a", () => expect(a).toBe(1));' });
+    expect((await tool(page, "run_file")).tests).toMatchObject({ passed: 1, failed: 0 });
+    await tool(page, "move_file", { from: "deep/er", to: "lib" });
+    const disk = () => page.evaluate(async () => { const out = {}; const walk = async (d, p) => { for await (const [n, h] of d.entries()) { if (h.kind === "directory") await walk(h, p + n + "/"); else out[p + n] = await (await h.getFile()).text(); } }; await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle("proj"), ""); return out; });
+    expect(await disk()).toEqual({ "keep.txt": "1\r\n2", "lib/a.js": "export const a = 1;", "deep/b.test.js": expect.any(String) });
+    await tool(page, "delete_file", { path: "deep" });
+    expect(Object.keys(await disk()).sort()).toEqual(["keep.txt", "lib/a.js"]);
+    await page.evaluate(() => handleSlash("/undo")); await page.click("#confirmYes", { timeout: 1500 }).catch(() => {});
+    await expect.poll(async () => Object.keys(await disk()).sort()).toEqual(["deep/b.test.js", "keep.txt", "lib/a.js"]);
+    expect((await tool(page, "read_file", { path: "../outside.txt" })).error).toBeTruthy();
+    expect(errors).toEqual([]);
+  } finally { web.close(); }
+});
+
+test("a very long run stays quick and keeps everything", async ({ page }, info) => {
+  test.skip(info.project.name !== "chrome", "once is enough"); test.setTimeout(120000);
+  let n = 0; const STEPS = 120;
+  await model(page, [() => (n++ < STEPS ? call(["write_file", { path: "f" + (n % 30) + ".js", content: "// " + n + "\n" + "x".repeat(4000) }], ["read_file", { path: "f" + (n % 30) + ".js" }]) : say("All done."))]);
+  const errors = await open(page, { ...AUTO, "glmagent.config.v1": { zaiKey: "test-key-123456", maxSteps: 200 } });
+  const t0 = Date.now(); await send(page, "go"); await page.waitForFunction(() => !running, null, { timeout: 110000 });
+  console.log("120 steps: " + (Date.now() - t0) + " ms");
+  await expect(page.locator("#chat")).toContainText("All done.");
+  const early = await page.evaluate(() => messages.length);
+  await page.waitForTimeout(800); await page.reload(); await page.waitForTimeout(900);
+  expect(await page.evaluate(() => messages.length)).toBe(early);
+  expect(errors).toEqual([]);
 });

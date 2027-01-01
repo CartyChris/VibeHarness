@@ -3,6 +3,13 @@ const { pathToFileURL } = require("node:url");
 const FILE = pathToFileURL(process.env.APP_FILE || path.join(__dirname, "..", "..", "index.html")).href;
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
 
+/* The same file over http://localhost, for what browsers only allow there (folders on disk). */
+async function serve() {
+  const http = require("node:http"), fs = require("node:fs"), { fileURLToPath } = require("node:url");
+  const s = http.createServer((q, r) => { r.writeHead(200, { "content-type": "text/html; charset=utf-8" }); r.end(q.url === "/" ? fs.readFileSync(fileURLToPath(FILE)) : ""); });
+  await new Promise((ok) => s.listen(0, "127.0.0.1", ok));
+  return { url: "http://localhost:" + s.address().port + "/", close: () => s.close() };
+}
 const sse = (o) => "data: " + JSON.stringify(o) + "\n\n";
 const say = (text, reasoning) => (reasoning ? sse({ choices: [{ delta: { reasoning_content: reasoning } }] }) : "") + sse({ choices: [{ delta: { content: text } }] }) + "data: [DONE]\n\n";
 const call = (...calls) => calls.map(([name, args], index) => sse({ choices: [{ delta: { tool_calls: [{ index, id: "c" + Math.random().toString(36).slice(2, 9), type: "function", function: { name, arguments: JSON.stringify(args) } }] } }] })).join("") + "data: [DONE]\n\n";
@@ -36,4 +43,4 @@ const send = async (page, text) => { await page.fill("#input", text); await page
 const settle = async (page) => { await page.waitForTimeout(60); await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2000))])); };
 const idle = (page) => page.waitForFunction(() => !running);
 
-module.exports = { FILE, CORS, sse, say, call, model, open, tool, send, idle, settle, AUTO: { "glmagent.perms.v1": { mode: "auto", rules: {} } } };
+module.exports = { FILE, serve, CORS, sse, say, call, model, open, tool, send, idle, settle, AUTO: { "glmagent.perms.v1": { mode: "auto", rules: {} } } };

@@ -29,7 +29,7 @@ for (const size of Object.keys(sizes)) {
     for (const t of ["chats", "files", "settings"]) { await page.evaluate((x) => showTab(x), t); await snap(t); }
     await page.evaluate(() => closeDrawer());
     await page.evaluate(() => { confirmAction("Edit file: src/rules.js", diffHtml("a\nlet x = 1;\nb\nc", "a\nlet x = 2;\nlet y = 3;\nb\nc"), "Apply", { always: "edit_file" }); }); await snap("your OK"); await page.evaluate(() => document.getElementById("confirmNo").click());
-    await page.evaluate(() => handleSlash("/preview")); await page.waitForTimeout(500); await snap("preview"); await page.evaluate(() => els.previewDialog.close());
+    await page.evaluate(() => handleSlash("/preview")); await page.waitForTimeout(500); await snap("preview"); if (size === "desk") { await page.click("#btnPreviewDock"); await page.waitForTimeout(300); await snap("preview beside the chat"); await page.click("#btnPreviewDock"); } await page.evaluate(() => els.previewDialog.close());
     await page.evaluate(() => previewFile("src/game.js")); await snap("file"); await page.evaluate(() => els.fileViewDialog.close());
     await page.fill("#input", "/co"); await snap("commands"); await page.evaluate(() => { setComposer(""); closeSuggest(); });
     await page.evaluate(() => openModelPicker()); await snap("models"); await page.evaluate(() => $("dlgModel").close());
