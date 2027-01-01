@@ -27,6 +27,12 @@ describe("terminal", () => {
     expect(await api.sh("grep a.b f.txt")).toBe("f.txt:1: a.b(c\nf.txt:2: axb");
     expect(await api.sh("grep b( f.txt")).toBe("f.txt:1: a.b(c");
   });
+  test("the cursor stays with the line being typed", async () => {
+    const api = await open();
+    await api.app('(async () => { T.input = "pwd"; T.pos = 3; await tSubmit(); })()');
+    expect(document.querySelectorAll("#termScreen .cursor")).toHaveLength(1);
+    expect(document.getElementById("termScreen").textContent).toContain("❯ pwd");
+  });
   test("settings commands", async () => {
     const api = await open();
     expect(await api.sh("theme nord")).toContain("nord"); expect(document.documentElement.dataset.theme).toBe("nord");

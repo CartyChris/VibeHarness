@@ -59,12 +59,14 @@ test("readme", async ({ browser }) => {
   const save = (page, name) => page.screenshot({ path: path.join(out, name + ".png") });
   let p = await desk();
   await model(p, turns); await open(p, AUTO); await job(p);
-  await p.evaluate(() => { showTab("files"); savePlan({ steps: loadPlan().steps.map((s) => ({ text: s.text, status: "done" })) }); renderPlan(); stickBottom = false; document.querySelector(".shot").scrollIntoView({ block: "end" }); chatEl.scrollTop += 250; });
+  await p.evaluate(() => { showTab("files"); savePlan({ steps: loadPlan().steps.map((s) => ({ text: s.text, status: "done" })) }); renderPlan(); stickBottom = false; document.querySelector(".shot").scrollIntoView({ block: "end" }); chatEl.scrollTop += 330; });
   await p.waitForTimeout(400); await save(p, "desktop-midnight");
-  await p.evaluate(async () => { applyTheme("aurora"); stickBottom = true; scrollBottom(); termToggle(true); for (const line of ["tree", "grep score src/rules.js", "test", "codex add a pause button"]) { for (const ch of line) { T.input += ch; T.pos = T.input.length; } document.getElementById("termInput").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await new Promise((r) => setTimeout(r, 900)); } });
-  await p.waitForTimeout(900); await save(p, "desktop-aurora-terminal"); await p.context().close();
+  await p.evaluate(async () => { applyTheme("aurora"); stickBottom = true; scrollBottom(); termToggle(true); });
+  await p.waitForTimeout(300);
+  for (const line of ["tree", "grep -i score src/rules.js | wc", "test", "codex add a pause button"]) { await p.keyboard.type(line); await p.keyboard.press("Enter"); await p.waitForTimeout(900); }
+  await p.waitForTimeout(600); await save(p, "desktop-aurora-terminal"); await p.context().close();
   p = await phone();
   await model(p, turns); await open(p, AUTO); await p.waitForTimeout(400); await save(p, "mobile-hero");
-  await job(p); await p.evaluate(() => { savePlan({ steps: [] }); renderPlan(); applyTheme("synthwave"); stickBottom = false; chatEl.scrollTop = 0; }); await p.waitForTimeout(400); await save(p, "mobile-synthwave");
+  await job(p); await p.evaluate(() => { savePlan({ steps: loadPlan().steps.map((s) => ({ text: s.text, status: "done" })) }); renderPlan(); applyTheme("synthwave"); stickBottom = false; chatEl.scrollTop = 0; }); await p.waitForTimeout(400); await save(p, "mobile-synthwave");
   await p.evaluate(() => { applyTheme("peach"); stickBottom = true; scrollBottom(); }); await p.waitForTimeout(400); await save(p, "mobile-peach");
 });

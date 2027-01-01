@@ -1371,7 +1371,7 @@
   #topActions { display: flex; align-items: center; gap: 8px; }
   #topActions select { margin: 0; } #wasmBadge { white-space: nowrap; flex: none; }
   #btnMore { display: none; }
-  @container topbar (max-width: 1120px) { #providerBadge .pv { display: none; } #topActions select { max-width: 150px !important; } #topActions button { font-size: 0; gap: 0; padding: 8px 10px; } #topActions button .icn { width: 16px; height: 16px; } }
+  @container topbar (max-width: 1080px) { #providerBadge .pv { display: none; } #topActions select { max-width: 150px !important; } #topActions button { font-size: 0; gap: 0; padding: 8px 10px; } #topActions button .icn { width: 16px; height: 16px; } }
   @container topbar (max-width: 760px) {
     #btnMore { display: inline-flex; font-size: 18px; padding: 4px 10px; background: transparent; }
     #topActions { display: none; position: absolute; top: calc(100% - 2px); right: 10px; z-index: 50; flex-direction: column; align-items: stretch; gap: 6px; min-width: 230px; padding: 10px; border-radius: 16px; background: linear-gradient(var(--dialog-bg), var(--dialog-bg)), var(--bg); border: .5px solid var(--border-strong); box-shadow: var(--shadow-2); }
@@ -6310,6 +6310,7 @@ async function tDispatch(cmd, args, tail) {
 async function tSubmit() {
   const line = T.input;
   T.promptActive = false;
+  tSetLine(T.promptSegs.concat(line ? [{ text: line, cls: "" }] : [])); /* the block cursor belongs to the line being typed only */
   tNewline();
   if (line.trim()) { T.hist.push(line); T.histIdx = T.hist.length; }
   T.busy = true;
@@ -7703,7 +7704,7 @@ function renderPlan() {
   card.style.display = "";
   const st = (s) => s.status === "done" ? icon("check") : (s.status === "in_progress" ? icon("refresh") : icon("circle"));
   const done = p.steps.filter((s) => s.status === "done").length, now = p.steps.find((s) => s.status === "in_progress") || p.steps.find((s) => s.status !== "done");
-  const folded = card.dataset.folded === undefined ? isNarrow() : card.dataset.folded === "1";
+  const folded = card.dataset.folded === undefined ? isNarrow() || done === p.steps.length : card.dataset.folded === "1";
   card.classList.toggle("folded", folded);
   card.innerHTML = '<div class="plan-head"><button id="planFold" aria-expanded="' + !folded + '">' + icon("list") + "<span>Plan " + done + "/" + p.steps.length + '</span><span class="plan-now">' + (now ? escapeHtml(now.text) : "All done") + "</span>" + icon("chevDown") + '</button><button class="small quiet" id="planHide" aria-label="Hide the plan">' + icon("x") + '</button></div><div class="plan-body">' +
     p.steps.map(s => '<div class="plan-step ' + (s.status === "done" ? "done" : s.status === "in_progress" ? "active" : "") + '">' + st(s) + "<span>" + escapeHtml(s.text) + "</span></div>").join("") +
