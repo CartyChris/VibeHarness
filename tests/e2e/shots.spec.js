@@ -47,3 +47,24 @@ for (const size of Object.keys(sizes)) {
     for (let i = 0; i < themed.length; i += size === "desk" ? 6 : 9) await sheet(p2, size + "-themes-" + (i + 1), themed.slice(i, i + (size === "desk" ? 6 : 9)), size === "desk" ? 760 : 290, size === "desk" ? 2 : 5);
   });
 }
+
+/* The pictures in README.md: SHOTS=readme. They land in shots/readme/. */
+test("readme", async ({ browser }) => {
+  test.skip(process.env.SHOTS !== "readme");
+  test.setTimeout(180000);
+  const out = path.join(DIR, "readme"); fs.mkdirSync(out, { recursive: true });
+  const job = async (page) => { await send(page, "Build a snake game with a high score, and test it on a phone"); await idle(page); await page.waitForTimeout(500); };
+  const desk = async () => { const c = await browser.newContext({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: 2 }); return c.newPage(); };
+  const phone = async () => { const c = await browser.newContext({ viewport: { width: 420, height: 908 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); return c.newPage(); };
+  const save = (page, name) => page.screenshot({ path: path.join(out, name + ".png") });
+  let p = await desk();
+  await model(p, turns); await open(p, AUTO); await job(p);
+  await p.evaluate(() => { showTab("files"); savePlan({ steps: loadPlan().steps.map((s) => ({ text: s.text, status: "done" })) }); renderPlan(); stickBottom = false; document.querySelector(".shot").scrollIntoView({ block: "end" }); chatEl.scrollTop += 250; });
+  await p.waitForTimeout(400); await save(p, "desktop-midnight");
+  await p.evaluate(async () => { applyTheme("aurora"); stickBottom = true; scrollBottom(); termToggle(true); for (const line of ["tree", "grep score src/rules.js", "test", "codex add a pause button"]) { for (const ch of line) { T.input += ch; T.cursor = T.input.length; } document.getElementById("termInput").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await new Promise((r) => setTimeout(r, 900)); } });
+  await p.waitForTimeout(900); await save(p, "desktop-aurora-terminal"); await p.context().close();
+  p = await phone();
+  await model(p, turns); await open(p, AUTO); await p.waitForTimeout(400); await save(p, "mobile-hero");
+  await job(p); await p.evaluate(() => { savePlan({ steps: [] }); renderPlan(); applyTheme("synthwave"); stickBottom = false; chatEl.scrollTop = 0; }); await p.waitForTimeout(400); await save(p, "mobile-synthwave");
+  await p.evaluate(() => { applyTheme("peach"); stickBottom = true; scrollBottom(); }); await p.waitForTimeout(400); await save(p, "mobile-peach");
+});

@@ -3729,6 +3729,9 @@ async function mcpPost(s, st, era, method, params, signal, note) {
     if (j && j.error) { const e = new Error(j.error.message || "MCP error"); e.code = j.error.code; e.data = j.error.data; e.status = res.status; e.rpc = true; throw e; }
     if (!res.ok || !j) { const e = new Error(res.status === 401 || res.status === 403 ? "The server asks for a sign-in. Add its token under Headers, e.g. Authorization: Bearer …" : "HTTP " + res.status + (text ? ": " + text.slice(0, 200) : "")); e.status = res.status; throw e; }
     return j.result;
+  } catch (e) {
+    if (e.name === "AbortError" && !(signal && signal.aborted)) throw new Error("The server gave no answer within 60 seconds.");
+    throw e;
   } finally { clearTimeout(timer); if (signal) signal.removeEventListener("abort", stop); }
 }
 async function mcpStream(res, id) {
@@ -3853,7 +3856,11 @@ function fuzzyLineReplace(text, find, replace) {
   }
   if (matches.length !== 1) return null;
   const i = matches[0];
-  const out = textLines.slice(0, i).concat(replaceLines, textLines.slice(i + findLines.length));
+  /* The text was found with other indentation than the file has, so the new lines move over by the same amount. */
+  const raw = find.split("\n"), at = raw.findIndex((l) => l.trim()), lead = (l) => /^[ \t]*/.exec(l)[0];
+  const have = at < 0 ? "" : lead(textLines[i + at]), gave = at < 0 ? "" : lead(raw[at]), cr = /\r$/.test(textLines[i]) ? "\r" : "";
+  const moved = replaceLines.map((l) => (!l.trim() ? l : have.startsWith(gave) ? have.slice(0, have.length - gave.length) + l : gave.startsWith(have) && l.startsWith(gave.slice(have.length)) ? l.slice(gave.length - have.length) : l)).map((l) => (cr && !l.endsWith("\r") ? l + cr : l));
+  const out = textLines.slice(0, i).concat(moved, textLines.slice(i + findLines.length));
   return { content: out.join("\n") };
 }
 
@@ -4237,6 +4244,9 @@ function anthropicBody(body, r, effort) {
   const out = { model: body.model, max_tokens: body.max_tokens || body.max_completion_tokens || 64000, stream: true, messages: msgs, cache_control: { type: "ephemeral" } };
   if (system.length) out.system = system;
   if (body.stop) out.stop_sequences = body.stop;
+  /* A chat that holds tool calls has to name the tools, also when none may be used now. */
+  const used = !body.tools && msgs.some((m) => m.content.some((b) => b.type === "tool_use"));
+  if (used) { const names = new Set(); for (const m of msgs) for (const b of m.content) if (b.type === "tool_use") names.add(b.name); out.tools = Array.from(names, (n) => { const t = TOOLS.find((x) => x.function.name === n); return { name: n, description: t ? t.function.description : n, input_schema: t ? t.function.parameters : { type: "object", properties: {} } }; }); out.tool_choice = { type: "none" }; }
   if (body.tools) {
     out.tools = body.tools.map((t) => Object.assign({ name: t.function.name, description: t.function.description, input_schema: t.function.parameters }, q.includes("eager_input_streaming") ? {} : { eager_input_streaming: true }));
     out.tool_choice = Object.assign({ type: "auto" }, body.parallel_tool_calls === false ? { disable_parallel_tool_use: true } : {});

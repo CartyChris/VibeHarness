@@ -43,8 +43,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: SHOTS=1 npx playwright test shots --project=chrome
-      - run: for f in shots/*.jpg; do echo "@@FILE $f"; base64 -w 0 "$f" | fold -w 30000; echo; echo "@@END"; done
+      - run: SHOTS=readme npx playwright test shots --project=chrome
+      - run: for f in shots/*.jpg shots/readme/*.png; do echo "@@FILE $f"; base64 -w 0 "$f" | fold -w 30000; echo; echo "@@END"; done
   bench:
     if: contains(github.event.head_commit.message, '[bench]')
     runs-on: ubuntu-latest

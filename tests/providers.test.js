@@ -225,3 +225,12 @@ describe("helpers", () => {
     expect(JSON.stringify(sub.messages)).not.toContain("how many files?");
   });
 });
+
+describe("Claude without tools", () => {
+  test("a chat that holds calls still names its tools when none may be used", async () => {
+    const api = await start({ provider: "anthropic", more: { anthropic: { key: "sk-ant-test-123456789012345" } }, mode: "ask" }, () => ok(textTurn("x")));
+    api.setMessages([{ role: "user", content: "a" }, { role: "assistant", content: "", tool_calls: [{ id: "t1", type: "function", function: { name: "read_file", arguments: '{"path":"a"}' } }] }, { role: "tool", tool_call_id: "t1", name: "read_file", content: "{}" }, { role: "user", content: "b" }]);
+    const body = api.app("buildRequestBody()");
+    expect(body.tools.map((t) => t.name)).toEqual(["read_file"]); expect(body.tool_choice).toEqual({ type: "none" });
+  });
+});

@@ -53,6 +53,15 @@ describe("files", () => {
     await api.call("edit_file", { path: "w.txt", find: "one\ntwo", replace: "1\n2" });
     expect(await api.text("w.txt")).toBe("1\r\n2\r\nthree");
   });
+  test("lines found with other indentation go in with the file's own", async () => {
+    const api = await ready();
+    await api.put("a.py", "class A:\n    def f(self):\n        return 1\n");
+    await api.call("edit_file", { path: "a.py", find: "def f(self):\n    return 1", replace: "def f(self):\n    x = 2\n\n    return x" });
+    expect(await api.text("a.py")).toBe("class A:\n    def f(self):\n        x = 2\n\n        return x\n");
+    await api.put("b.js", "if (a) {\n  go();\n}\n");
+    await api.call("edit_file", { path: "b.js", find: "    if (a) {\n      go();\n    }", replace: "    if (b) {\n      stop();\n    }" });
+    expect(await api.text("b.js")).toBe("if (b) {\n  stop();\n}\n");
+  });
   test("multi_edit is all or nothing", async () => {
     const api = await ready();
     await api.put("a.js", "a b c");
