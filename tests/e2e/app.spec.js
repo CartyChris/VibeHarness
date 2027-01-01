@@ -220,6 +220,16 @@ test("a mounted folder: real files are read, changed, moved, deleted and brought
     expect(Object.keys(await disk()).sort()).toEqual(["keep.txt", "lib/a.js"]);
     await page.evaluate(() => { handleSlash("/undo"); }); await page.click("#confirmYes", { timeout: 1500 }).catch(() => {});
     await expect.poll(async () => Object.keys(await disk()).sort()).toEqual(["deep/b.test.js", "keep.txt", "lib/a.js"]);
+    /* Deeper than the quick file list goes: a move takes every file along, and a delete can bring every one back. */
+    const deep = Array.from({ length: 16 }, (_, i) => "d" + i).join("/") + "/end.txt";
+    await page.evaluate(async (p) => { await writeFsFile("big/top.txt", "t"); await writeFsFile("big/" + p, "bottom"); }, deep);
+    expect(await tool(page, "move_file", { from: "big", to: "moved" })).toMatchObject({ files: 2 });
+    expect(await disk()).toMatchObject({ "moved/top.txt": "t", ["moved/" + deep]: "bottom" });
+    expect((await tool(page, "move_file", { from: "moved", to: "moved/in" })).error).toContain("into itself");
+    await tool(page, "delete_file", { path: "moved" });
+    expect(Object.keys(await disk()).some((k) => k.startsWith("moved"))).toBe(false);
+    await tool(page, "restore_checkpoint", { index: 0 });
+    expect(await disk()).toMatchObject({ "moved/top.txt": "t", ["moved/" + deep]: "bottom" });
     expect((await tool(page, "read_file", { path: "../outside.txt" })).error).toBeTruthy();
     expect(errors).toEqual([]);
   } finally { web.close(); }

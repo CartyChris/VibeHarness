@@ -2677,12 +2677,21 @@ async function deleteFsPath(path) {
   await dir.removeEntry(parts[parts.length - 1], { recursive: true });
 }
 
+/* All files below a folder, however many and however deep. listFsFiles stops early to stay quick, and a move or delete must not go by a cut list. */
+async function everyFileIn(path) {
+  const p = normPath(path);
+  if (!rootHandle) return (await listFsFiles(true)).filter((f) => f.startsWith(p + "/"));
+  const out = [], walk = async (dir, prefix) => { for await (const e of dir.values()) { if (e.kind === "directory") await walk(e, prefix + e.name + "/"); else out.push(prefix + e.name); } };
+  let top; try { top = await getDirHandle(p + "/x", false); } catch (e) { return []; } /* no such folder */
+  await walk(top, p + "/");
+  return out.sort();
+}
 /* Every file a delete of this path would take with it, with content, so the delete can be undone. */
 async function snapshotTree(path) {
   const p = normPath(path);
   const one = await snapshotFile(p);
   if (one) return { dir: false, changes: [{ path: p, before: one.text, after: null }], skipped: 0 };
-  const files = (await listFsFiles(true)).filter((f) => f.startsWith(p + "/"));
+  const files = await everyFileIn(p);
   const changes = []; let skipped = 0, size = 0;
   for (const f of files) {
     const s = await snapshotFile(f);
@@ -2836,14 +2845,15 @@ const WORKER_PRELUDE = [
 
 /* A small test kit, so `describe / test / expect / assert` files run with nothing installed. */
 const WORKER_TESTKIT = `
-const __tests = [], __hooks = { before: [], after: [] }; let __suite = [];
-function describe(name, fn) { __suite.push(name); try { const r = fn(); if (r && r.then) throw new Error("describe callbacks must not be async"); } finally { __suite.pop(); } }
-function test(name, fn) { __tests.push({ name: __suite.concat(name).join(" > "), fn: fn }); }
-test.skip = (name) => { __tests.push({ name: __suite.concat(name).join(" > "), skip: true }); };
-test.only = (name, fn) => { __tests.push({ name: __suite.concat(name).join(" > "), fn: fn, only: true }); };
+const __tests = [], __root = { name: "", up: null, before: [], after: [], first: [], last: [], left: 0 }; let __suite = __root;
+const __add = (name, fn, more) => { const path = [name]; for (let s = __suite; s.up; s = s.up) path.unshift(s.name); __tests.push(Object.assign({ name: path.join(" > "), fn: fn, suite: __suite }, more)); };
+function describe(name, fn) { const s = { name: name, up: __suite, before: [], after: [], first: [], last: [], left: 0 }; __suite = s; try { const r = fn(); if (r && r.then) throw new Error("describe callbacks must not be async"); } finally { __suite = s.up; } }
+function test(name, fn) { __add(name, fn); }
+test.skip = (name) => { __add(name, null, { skip: true }); };
+test.only = (name, fn) => { __add(name, fn, { only: true }); };
 describe.skip = () => {}; describe.only = describe;
 const it = test;
-const beforeEach = (f) => __hooks.before.push(f), afterEach = (f) => __hooks.after.push(f), beforeAll = (f) => __tests.push({ name: "beforeAll", fn: f, hook: true }), afterAll = (f) => __tests.push({ name: "afterAll", fn: f, hook: true, last: true });
+const beforeEach = (f) => { __suite.before.push(f); }, afterEach = (f) => { __suite.after.push(f); }, beforeAll = (f) => { __suite.first.push(f); }, afterAll = (f) => { __suite.last.push(f); };
 function __eq(a, b) {
   if (Object.is(a, b)) return true;
   if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
@@ -2885,14 +2895,23 @@ assert.throws = (f, m) => expect(f).toThrow(typeof m === "string" ? undefined : 
 async function __runTests() {
   if (!__tests.length) return null;
   const only = __tests.some((t) => t.only), out = { passed: 0, failed: 0, skipped: 0, failures: [] };
-  const list = __tests.filter((t) => !t.last).concat(__tests.filter((t) => t.last));
+  const list = __tests.filter((t) => { const run = !t.skip && (!only || t.only); if (!run) out.skipped++; return run; });
+  /* A hook belongs to the suite it was written in: outer ones run first before a test, and last after it. */
+  const chain = (t) => { const c = []; for (let s = t.suite; s; s = s.up) c.unshift(s); return c; };
+  for (const t of list) for (const s of chain(t)) s.left++;
+  const run = (f) => { let timer; return Promise.race([Promise.resolve().then(f), new Promise((_, no) => { timer = setTimeout(() => no(new Error("test took longer than 5 s")), 5000); })]).finally(() => clearTimeout(timer)); };
+  const fail = (name, e) => { out.failed++; out.failures.push({ test: name, error: String(e && e.message || e).slice(0, 600) }); };
   for (const t of list) {
-    if (t.skip || (only && !t.only && !t.hook)) { out.skipped++; continue; }
-    try {
-      if (!t.hook) for (const h of __hooks.before) await h();
-      await Promise.race([Promise.resolve(t.fn()), new Promise((_, no) => setTimeout(() => no(new Error("test took longer than 5 s")), 5000))]);
-      if (!t.hook) { for (const h of __hooks.after) await h(); out.passed++; }
-    } catch (e) { out.failed++; out.failures.push({ test: t.name, error: String(e && e.message || e).slice(0, 600) }); }
+    const suites = chain(t); let bad = null;
+    const attempt = async (f) => { try { await run(f); } catch (e) { if (!bad) bad = { error: e }; } };
+    for (const s of suites) { if (!s.begun) { s.begun = true; for (const h of s.first) try { await run(h); } catch (e) { s.broken = { error: new Error("beforeAll: " + (e && e.message || e)) }; break; } } if (s.broken && !bad) bad = s.broken; }
+    if (!bad) {
+      for (const s of suites) for (const h of s.before) if (!bad) await attempt(h);
+      if (!bad) await attempt(t.fn);
+      for (const s of suites.slice().reverse()) for (const h of s.after) await attempt(h);
+    }
+    if (bad) fail(t.name, bad.error); else out.passed++;
+    for (const s of suites.slice().reverse()) if (--s.left === 0) for (const h of s.last) try { await run(h); } catch (e) { fail((s.name ? s.name + " > " : "") + "afterAll", e); }
   }
   return out;
 }`;
@@ -3446,6 +3465,7 @@ async function executeTool(name, argsJson, ctx) {
       }
       case "move_file": {
         const from = normPath(need("from")), to = normPath(need("to"));
+        if (to === from || to.startsWith(from + "/")) return JSON.stringify({ error: to === from ? "from and to are the same path." : "A folder can't move into itself: " + to + " is inside " + from + ". Nothing was changed." });
         const snap = await snapshotTree(from);
         if (!snap.changes.length) return JSON.stringify({ error: "File not found: " + from });
         if (snap.skipped) return JSON.stringify({ error: "This folder is too big to move safely (" + snap.skipped + " files could not be copied)." });

@@ -62,6 +62,15 @@ describe("files", () => {
     await api.call("edit_file", { path: "b.js", find: "    if (a) {\n      go();\n    }", replace: "    if (b) {\n      stop();\n    }" });
     expect(await api.text("b.js")).toBe("if (b) {\n  stop();\n}\n");
   });
+  test("a folder can't move into itself", async () => {
+    const api = await ready();
+    await api.put("src/a.js", "a");
+    expect((await api.call("move_file", { from: "src", to: "src/nested" })).error).toContain("into itself");
+    expect((await api.call("move_file", { from: "src", to: "src" })).error).toContain("same path");
+    expect(await api.text("src/a.js")).toBe("a");
+    await api.call("move_file", { from: "src", to: "src2" });
+    expect(await api.text("src2/a.js")).toBe("a");
+  });
   test("multi_edit is all or nothing", async () => {
     const api = await ready();
     await api.put("a.js", "a b c");
