@@ -7140,14 +7140,16 @@ async function openBackup(file) {
   let data; try { data = JSON.parse(await file.text()); } catch (e) { toast("This file is not valid JSON", true); return; }
   if (data && Array.isArray(data.messages)) {
     if (running) { toast("Stop the agent first", true); return; }
-    const ok = data.messages.filter((m) => m && ["user", "assistant", "tool"].includes(m.role)).map((m) => Object.assign({}, m, { content: typeof m.content === "string" ? m.content : "" }));
+    const ok = data.messages.filter((m) => m && ["user", "assistant", "tool"].includes(m.role)).map((m) => { const c = Object.assign({}, m, { content: typeof m.content === "string" ? m.content : "" }); if (c.images) c.images = [].concat(c.images).filter((u) => /^data:image\//.test(u)); if (c.tool_calls && !Array.isArray(c.tool_calls)) delete c.tool_calls; delete c.turn; return c; });
     saveHistory(); addSession({ name: "Imported " + (data.exportedAt ? new Date(data.exportedAt).toLocaleDateString() : "chat") }); messages = ok; saveHistory(); renderHistory(); renderSessions(); toast("Chat opened: " + ok.length + " messages"); return;
   }
   if (!data || data.app !== "vibe-harness" || !data.local) { toast("This is not a Vibe Harness backup or chat", true); return; }
   if (!(await confirmAction("Restore this backup?", "<p>From " + escapeHtml(new Date(data.savedAt).toLocaleString()) + ". It replaces the chats, notes and settings in this browser" + (Object.keys(data.files || {}).length ? " and adds its " + Object.keys(data.files).length + " workspace files" : "") + ". Your API keys stay as they are.</p>", "Restore"))) return;
-  const keep = { zaiKey: cfg.zaiKey, orKey: cfg.orKey, more: cfg.more || {} };
+  /* A key stays with the address it was given for, so a backup made by someone else can't point it at another server. */
+  const keep = { zaiKey: cfg.zaiKey, orKey: cfg.orKey, more: cfg.more || {}, zaiBase: cfg.zaiBase, mcp: mcpServers.slice() };
   for (const k of Object.keys(data.local)) if (k.indexOf("glmagent.") === 0 && typeof data.local[k] === "string") try { localStorage.setItem(k, data.local[k]); } catch (e) { toast("The browser's storage is full", true); }
-  const c = lsGet(LS_CFG, {}); c.zaiKey = keep.zaiKey; c.orKey = keep.orKey; c.more = Object.assign({}, c.more); for (const id of Object.keys(keep.more)) c.more[id] = Object.assign({}, c.more[id], { key: keep.more[id].key }); lsSet(LS_CFG, c);
+  const c = lsGet(LS_CFG, {}); c.zaiKey = keep.zaiKey; c.orKey = keep.orKey; if (keep.zaiKey) c.zaiBase = keep.zaiBase; c.more = Object.assign({}, c.more); for (const id of Object.keys(keep.more)) if (keep.more[id].key) c.more[id] = Object.assign({}, c.more[id], keep.more[id]); lsSet(LS_CFG, c);
+  const servers = lsGet(LS_MCP, []); if (Array.isArray(servers)) { for (const s of servers) { const old = keep.mcp.find((x) => x.url === s.url); if (old) s.headers = old.headers; } lsSet(LS_MCP, servers); }
   for (const id of Object.keys(data.sessions || {})) await IDB.set("sessions", id, data.sessions[id]);
   for (const p of Object.keys(data.files || {})) await IDB.set("files", p, data.files[p]);
   openBackup.reloading = true; location.reload();
