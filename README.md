@@ -36,7 +36,7 @@
 
 ## Why you'll like it
 
-- **One file.** About 530 KB of hand-written HTML, CSS and JavaScript (154 KB zipped), with no library in it. Double-click it, drop it in Textastic, or publish it.
+- **One file.** About 530 KB of hand-written HTML, CSS and JavaScript (156 KB zipped), with no library in it. Double-click it, drop it in Textastic, or publish it.
 - **It finishes the job.** The agent plans, edits files, runs the tests, opens the page it built at phone width, looks at a picture of it, and fixes what it finds.
 - **Nothing is lost.** Every change shows as a diff, and every change can be undone: one file, one turn, or the chat and its files back to an earlier message.
 - **Any model.** 20 providers: Z.ai, OpenRouter, Anthropic, OpenAI, Gemini, DeepSeek, Groq, Cerebras, Mistral, xAI, Moonshot, Together, Fireworks, Venice, Hugging Face, Vercel AI Gateway, Ollama, LM Studio, llama.cpp and any address that speaks the OpenAI format. If one fails or runs out, a backup model takes over.
@@ -83,7 +83,7 @@ Measured in Chromium on a GitHub runner with `npm run bench`, against the versio
 | Browser work for one very long streamed answer | 1,843 ms | 1,106 ms |
 | Each key typed in the message box | 0.8 ms | 0.3 ms |
 | Start | 34 ms | 39 ms |
-| Size (zipped) | 234 KB (62 KB) | 530 KB (155 KB) |
+| Size (zipped) | 234 KB (62 KB) | 533 KB (156 KB) |
 
 A long chat opens on its last 150 messages; the earlier ones are one tap away and search still finds them.
 
