@@ -218,7 +218,7 @@ test("a mounted folder: real files are read, changed, moved, deleted and brought
     expect(await disk()).toEqual({ "keep.txt": "1\r\n2", "lib/a.js": "export const a = 1;", "deep/b.test.js": expect.any(String) });
     await tool(page, "delete_file", { path: "deep" });
     expect(Object.keys(await disk()).sort()).toEqual(["keep.txt", "lib/a.js"]);
-    await page.evaluate(() => handleSlash("/undo")); await page.click("#confirmYes", { timeout: 1500 }).catch(() => {});
+    await page.evaluate(() => { handleSlash("/undo"); }); await page.click("#confirmYes", { timeout: 1500 }).catch(() => {});
     await expect.poll(async () => Object.keys(await disk()).sort()).toEqual(["deep/b.test.js", "keep.txt", "lib/a.js"]);
     expect((await tool(page, "read_file", { path: "../outside.txt" })).error).toBeTruthy();
     expect(errors).toEqual([]);

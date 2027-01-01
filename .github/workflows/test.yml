@@ -12,6 +12,7 @@ jobs:
     # A branch here is already tested by its push; only a fork's pull request needs its own run.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +23,7 @@ jobs:
     # A branch here is already tested by its push; only a fork's pull request needs its own run.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -40,6 +42,7 @@ jobs:
   shots:
     if: contains(github.event.head_commit.message, '[shots]')
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,6 +54,7 @@ jobs:
   bench:
     if: contains(github.event.head_commit.message, '[bench]')
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
