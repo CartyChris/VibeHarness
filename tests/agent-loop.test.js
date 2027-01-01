@@ -45,7 +45,8 @@ describe("agent loop", () => {
     expect(Array.isArray(body.tools)).toBe(true);
     const toolNames = body.tools.map((t) => t.function.name);
     expect(toolNames).toEqual(expect.arrayContaining(["run_javascript", "web_search", "memory", "update_plan"]));
-    expect(toolNames).not.toContain("read_file");
+    /* With no folder mounted the built-in workspace stands in, so the file tools are always there. */
+    expect(toolNames).toEqual(expect.arrayContaining(["list_files", "read_file", "write_file", "edit_file", "delete_file", "repo_map", "search_workspace"]));
     expect(body.messages[body.messages.length - 1]).toMatchObject({ role: "user", content: "hello" });
   });
 

@@ -1,2 +1,5 @@
 node_modules/
 wasm/core/target/
+shots/
+test-results/
+playwright-report/

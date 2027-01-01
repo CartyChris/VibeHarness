@@ -40,7 +40,9 @@ const EXPORTS = `
   getPerms: () => hwPerms,
   setPerms: (p) => { hwPerms = p; },
   stepBadgeText: () => els.stepBadge.textContent,
-  chatText: () => chatEl.textContent
+  chatText: () => chatEl.textContent,
+  /* Runs code inside the app's own scope, so tests can reach any function without a list of exports. */
+  app: (__code) => eval(__code)
 };
 `;
 
@@ -67,6 +69,11 @@ const stubWindow = (win) => {
   win.URL.createObjectURL = () => "blob:test";
   win.URL.revokeObjectURL = () => {};
   win.scrollTo = () => {};
+  const dialog = win.HTMLDialogElement && win.HTMLDialogElement.prototype;
+  if (dialog && !dialog.showModal) {
+    dialog.showModal = function () { this.setAttribute("open", ""); };
+    dialog.close = function () { if (this.hasAttribute("open")) { this.removeAttribute("open"); this.dispatchEvent(new win.Event("close")); } };
+  }
   win.Element.prototype.scrollIntoView = () => {};
   Object.defineProperty(win.navigator, "clipboard", {
     value: { writeText: async () => {} },
@@ -83,6 +90,9 @@ const loadDom = () => {
 
 const boot = async (opts = {}) => {
   localStorage.clear();
+  sessionStorage.clear();
+  for (const key of Object.keys(opts.storage || {})) localStorage.setItem(key, typeof opts.storage[key] === "string" ? opts.storage[key] : JSON.stringify(opts.storage[key]));
+  if (!opts.keepDb) window.indexedDB = opts.noDb ? undefined : new (require("fake-indexeddb").IDBFactory)();
   loadDom();
   stubWindow(window);
 

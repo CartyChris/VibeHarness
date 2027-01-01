@@ -7,9 +7,14 @@
     "test": "jest",
     "build:wasm": "node wasm/build.mjs",
     "tokens:measure": "node tools/measure-tokens.mjs",
-    "tokens:calibrate": "node tools/calibrate-tokens.mjs"
+    "tokens:calibrate": "node tools/calibrate-tokens.mjs",
+    "test:browsers": "playwright test app",
+    "contrast": "node tools/contrast.mjs",
+    "inventory": "node tools/inventory.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "fake-indexeddb": "^6.2.9",
     "gpt-tokenizer": "^4.1.2",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0"
