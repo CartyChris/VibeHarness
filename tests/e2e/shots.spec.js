@@ -61,7 +61,7 @@ test("readme", async ({ browser }) => {
   await model(p, turns); await open(p, AUTO); await job(p);
   await p.evaluate(() => { showTab("files"); savePlan({ steps: loadPlan().steps.map((s) => ({ text: s.text, status: "done" })) }); renderPlan(); stickBottom = false; document.querySelector(".shot").scrollIntoView({ block: "end" }); chatEl.scrollTop += 250; });
   await p.waitForTimeout(400); await save(p, "desktop-midnight");
-  await p.evaluate(async () => { applyTheme("aurora"); stickBottom = true; scrollBottom(); termToggle(true); for (const line of ["tree", "grep score src/rules.js", "test", "codex add a pause button"]) { for (const ch of line) { T.input += ch; T.cursor = T.input.length; } document.getElementById("termInput").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await new Promise((r) => setTimeout(r, 900)); } });
+  await p.evaluate(async () => { applyTheme("aurora"); stickBottom = true; scrollBottom(); termToggle(true); for (const line of ["tree", "grep score src/rules.js", "test", "codex add a pause button"]) { for (const ch of line) { T.input += ch; T.pos = T.input.length; } document.getElementById("termInput").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await new Promise((r) => setTimeout(r, 900)); } });
   await p.waitForTimeout(900); await save(p, "desktop-aurora-terminal"); await p.context().close();
   p = await phone();
   await model(p, turns); await open(p, AUTO); await p.waitForTimeout(400); await save(p, "mobile-hero");
