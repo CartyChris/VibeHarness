@@ -94,3 +94,17 @@ describe("saved data from before", () => {
     expect(JSON.parse(await api.executeTool("read_file", '{"path":"a.txt"}')).content).toBe("hi");
   });
 });
+
+describe("two tabs", () => {
+  test("a chat made in another tab is not lost when this one saves", async () => {
+    const { boot } = require("./support/boot.js");
+    const api = await boot();
+    const mine = api.app("sessions.activeId");
+    const other = { activeId: "sB", list: [{ id: "sB", name: "From the other tab", ts: 1 }, { id: mine, name: "Old name", ts: 1 }] };
+    localStorage.setItem("glmagent.sessions.v1", JSON.stringify(other));
+    window.dispatchEvent(new StorageEvent("storage", { key: "glmagent.sessions.v1", newValue: JSON.stringify(other) }));
+    expect(api.app("sessions.activeId")).toBe(mine);
+    api.app("saveSessions()");
+    expect(JSON.parse(localStorage.getItem("glmagent.sessions.v1")).list.map((s) => s.name)).toEqual(["From the other tab", "Chat 1"]);
+  });
+});
